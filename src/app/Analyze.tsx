@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Meal } from "../shared/meals";
 import { extractJson, selfReportedModel } from "../shared/reply";
 import { NoPhoto, mealLabel } from "./MealRow";
+import { diag } from "./lib/diag";
 import { mealsChanged, onMealsChanged, showToast } from "./lib/notify";
 import { timeOfDay } from "./lib/time";
 
@@ -77,18 +78,22 @@ export function Analyze() {
 
   const create = async () => {
     setBusy(true);
+    const started = Date.now();
     const res = await fetch("/api/batches", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ meal_ids: [...selected] }),
     }).catch(() => null);
-    setBusy(false);
+    diag("batch_create", { ms: Date.now() - started, status: res?.status ?? null, meals: selected.size, photos: photoCount });
     if (!res?.ok) {
+      setBusy(false);
       const err = ((await res?.json().catch(() => ({}))) as { error?: string } | undefined)?.error;
       setError(err === "too_many_photos" ? `A batch can hold at most ${maxPhotos} photos.` : "Couldn't create the batch. Are you online?");
       return;
     }
+    // "Creating…" until the batch is on screen, not just until the server has it.
     await load();
+    setBusy(false);
   };
 
   // With automatic analysis on, the picked meals can go to the API path instead (D28).
@@ -292,12 +297,24 @@ function BatchCard({ batch, onAbandon, onImported }: { batch: BatchView; onAband
 
   // Fetch the photos up front: iOS only opens the share sheet right after a tap, so the
   // files must already be in hand when the button is pressed.
+  const [ready, setReady] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    const started = Date.now();
+    setReady(0);
     Promise.all(
-      all.map(async (f) => new File([await (await fetch(`/api/photos/${f.photo_id}/display`)).blob()], f.name, { type: "image/jpeg" })),
+      all.map(async (f) => {
+        const file = new File([await (await fetch(`/api/photos/${f.photo_id}/display`)).blob()], f.name, { type: "image/jpeg" });
+        if (!cancelled) setReady((n) => n + 1);
+        return file;
+      }),
     )
-      .then((fs) => !cancelled && setFiles(fs))
+      .then((fs) => {
+        // How long the photos took, and how much: they come from the browser's cache when
+        // the meal list has already shown them.
+        diag("batch_photos", { ms: Date.now() - started, photos: fs.length, bytes: fs.reduce((n, f) => n + f.size, 0) });
+        if (!cancelled) setFiles(fs);
+      })
       .catch(() => !cancelled && setFiles([]));
     return () => {
       cancelled = true;
@@ -349,7 +366,7 @@ function BatchCard({ batch, onAbandon, onImported }: { batch: BatchView; onAband
         </li>
         <li>
           <button class="button" disabled={files === null || all.length === 0} onClick={share}>
-            {all.length === 0 ? "No photos in this batch" : files === null ? "Preparing photos…" : canShare ? "Share photos" : "Download photos"}
+            {all.length === 0 ? "No photos in this batch" : files === null ? `Preparing photos… ${ready} of ${all.length}` : canShare ? "Share photos" : "Download photos"}
           </button>
           <span class="muted small"> to your chat app (e.g. Claude), then paste the prompt with them.</span>
         </li>
