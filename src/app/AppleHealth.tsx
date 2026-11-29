@@ -7,6 +7,7 @@ type Status = {
   sent: number;
   changed_after: number;
   waiting: number;
+  energy: { days: number; last_date: string | null; updated_at: string | null } | null;
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -56,7 +57,8 @@ export function AppleHealth() {
       <div class="card apple-health">
         <p class="muted small">
           Each night an iOS Shortcut sends the day's settled meals (energy, protein, carbs, fat, fiber) to Health at their
-          meal times. A meal is sent once its estimate has settled: no question waiting, unchanged for an hour.
+          meal times. A meal is sent once its estimate has settled: no question waiting, unchanged for an hour. The same
+          Shortcut brings back each day's burn (active and resting energy), for your deficit.
         </p>
         {s.key ? (
           <>
@@ -64,6 +66,17 @@ export function AppleHealth() {
               On · {s.last_run ? `last sent ${when(s.last_run.done_at)}, ${s.last_run.meals} meal${s.last_run.meals === 1 ? "" : "s"}` : "the Shortcut hasn't run yet"}
               {` · ${s.sent} sent in all · ${s.waiting} ready to send`}
             </p>
+            <p class="muted small">
+              {s.energy?.days
+                ? `Burn from Health: ${s.energy.days} day${s.energy.days === 1 ? "" : "s"}, latest ${s.energy.last_date}, received ${when(s.energy.updated_at!)}`
+                : "Burn from Health: not received yet."}
+            </p>
+            {!key && (
+              <details class="burn-guide">
+                <summary>{s.energy?.days ? "How the Shortcut reads your burn" : "Add your burn to the Shortcut (new)"}</summary>
+                <BurnSteps header="the same Authorization header as its other steps" />
+              </details>
+            )}
             {s.changed_after > 0 && (
               <p class="muted small">
                 {s.changed_after} meal{s.changed_after === 1 ? " was" : "s were"} re-estimated after being sent. Health keeps the earlier numbers.
@@ -79,6 +92,33 @@ export function AppleHealth() {
         {key && <Guide url={url} keyValue={key} />}
       </div>
     </>
+  );
+}
+
+// The end of the same Shortcut: read Active and Resting Energy per day and send them (D52),
+// so one Shortcut and one automation do both directions.
+function BurnSteps({ header }: { header: string }) {
+  const url = `${location.origin}/shortcut/energy`;
+  return (
+    <ol class="steps">
+      <li>
+        <b>Find Health Samples</b> where Type is <b>Active Energy</b> and Start Date <b>is in the last 30 days</b>; Group By <b>Day</b>;
+        Sort by Start Date.
+      </li>
+      <li>
+        <b>Repeat with Each</b> item in <i>Health Samples</i>: a <b>Text</b> action holding the <i>Repeat Item</i>’s <b>Start Date</b>{" "}
+        (tap it, Date Format <b>ISO 8601</b>), then <code>=</code>, then the <i>Repeat Item</i>’s <b>Value</b>. <b>End Repeat</b>, then{" "}
+        <b>Combine Text</b> with New Lines and <b>Set Variable</b> <code>Active</code>.
+      </li>
+      <li>
+        The same for <b>Resting Energy</b>, into a variable <code>Resting</code>.
+      </li>
+      <li>
+        <b>Get Contents of URL</b>: <code>{url}</code>{" "}
+        <button class="link" onClick={() => copy(url, "Address")}>copy</button>. Method <b>POST</b>, {header}, Request Body <b>JSON</b>:{" "}
+        <code>active</code> = <i>Active</i>, <code>resting</code> = <i>Resting</i> (both Text). It answers with how many days were saved.
+      </li>
+    </ol>
   );
 }
 
@@ -125,6 +165,10 @@ function Guide({ url, keyValue }: { url: string; keyValue: string }) {
         <li>
           After <b>End Repeat</b>: <b>Get Dictionary Value</b> <code>done_url</code> in <i>Contents of URL</i>, then <b>Get Contents of URL</b>{" "}
           on it with Method <b>POST</b> and the same Authorization header. This tells Bitebook the meals are in Health, so they're never sent twice.
+        </li>
+        <li>
+          Then read your burn and send it: the steps below.
+          <BurnSteps header="the same Authorization header" />
         </li>
         <li>
           Optional: <b>Get Dictionary Value</b> <code>message</code> in that last <i>Contents of URL</i>, then <b>Show Notification</b> with

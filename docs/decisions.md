@@ -760,3 +760,20 @@ queues it with automatic analysis on. Deleting it is the other way out.
 
 The root cause, a description that belonged on a saved meal, is left for later: adding a
 voice note to a saved meal (with a re-estimate) would avoid the duplicate.
+
+## D52 · 2026-11-29 · Burn from Apple Health, and the deficit
+
+Step 1 of the deficit goal (SPEC §11, goals): the same "Bitebook to Health" Shortcut, at the
+end of its run, reads **Active Energy** and **Resting Energy** per day for the last 30 days
+("Find Health Samples", grouped by day) and posts them to `/shortcut/energy`. One Shortcut
+and one automation do both directions, so someone else setting up still imports one
+Shortcut. Building JSON in Shortcuts is fiddly, so each type is text, one
+"<start date>=<kcal>" line per day from a Text action in a Repeat; the server reads the
+date's first ten characters and the number and ignores the rest (`src/shared/energy.ts`).
+Each run replaces those days (`energy_days`, migration 0020), so late Watch syncs and the
+minutes after 11:45 pm fill in; a type left out keeps what was there.
+
+Shown: each earlier day gets "Burned 2,400 · deficit 612" (≤ while a meal isn't analyzed;
+burn counts only when both active and resting arrived), and Meals a "Last 7 days: average
+deficit ~N kcal a day" card with the usual burn. Today shows no deficit: its burn is partial
+until the day ends. Goals, today's live budget and the rings are step 2.

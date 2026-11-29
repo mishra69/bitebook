@@ -3,7 +3,7 @@ import type { DeletedMeal, Meal } from "../shared/meals";
 import { MealRow } from "./MealRow";
 import { onMealsChanged } from "./lib/notify";
 import { restoreSavedMeal } from "./lib/mealsApi";
-import { localDate, type DayTotals } from "./lib/overview";
+import { burned, localDate, type DayTotals } from "./lib/overview";
 import { timeOfDay } from "./lib/time";
 
 const PAGE = 30; // days per request; more load as the list scrolls into view
@@ -84,6 +84,7 @@ function DayRow({ day, version }: { day: DayTotals; version: number }) {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const pending = day.analyzed < day.meals;
+  const burn = burned(day); // from Apple Health (D52); a meal not yet analyzed makes the deficit an upper bound
   const [open, setOpen] = useState(day.date === localDate(yesterday) || pending);
   const [meals, setMeals] = useState<Meal[] | null>(null);
 
@@ -111,6 +112,12 @@ function DayRow({ day, version }: { day: DayTotals; version: number }) {
             {pending && "≥ "}
             <strong>{n(day.kcal)} kcal</strong> · P {n(day.protein_g)} · C {n(day.carbs_g)} · F {n(day.fat_g)}
             {day.fiber_meals > 0 && ` · fiber ${n(day.fiber_g)}`}
+          </span>
+        )}
+        {burn !== null && (
+          <span class="day-burn">
+            Burned {n(burn)} · {burn - day.kcal >= 0 ? "deficit" : "surplus"} {pending && (burn - day.kcal >= 0 ? "≤ " : "≥ ")}
+            <strong>{n(Math.abs(burn - day.kcal))}</strong>
           </span>
         )}
       </button>

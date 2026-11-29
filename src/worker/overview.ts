@@ -18,6 +18,9 @@ export type DayTotals = {
   fat_g: number;
   fiber_g: number;
   fiber_meals: number; // analyzed meals with a fiber estimate (prompt/7 on)
+  // The day's burn from Apple Health (D52), null until the Shortcut has sent it.
+  active_kcal: number | null;
+  resting_kcal: number | null;
 };
 
 // Totals per local day for the user's meals matching `where` (?2, ?3… bound to `args`).
@@ -35,7 +38,7 @@ async function dayTotals(db: D1Database, userId: string, where: string, ...args:
     .all<{ date: string; payload: string | null; handled: number; busy: number }>();
   const byDate = new Map<string, DayTotals>();
   for (const r of rows) {
-    const d = byDate.get(r.date) ?? { date: r.date, meals: 0, analyzed: 0, analyzing: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, fiber_meals: 0 };
+    const d = byDate.get(r.date) ?? { date: r.date, meals: 0, analyzed: 0, analyzing: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, fiber_meals: 0, active_kcal: null, resting_kcal: null };
     d.meals++;
     // Handled but with no counted estimate: skipped by the model, so it adds nothing (D51).
     if (r.handled && !r.payload) d.analyzed++;
@@ -53,6 +56,17 @@ async function dayTotals(db: D1Database, userId: string, where: string, ...args:
       }
     } else if (r.busy) d.analyzing++;
     byDate.set(r.date, d);
+  }
+  if (byDate.size) {
+    const dates = [...byDate.keys()].sort();
+    const { results: burn } = await db
+      .prepare("SELECT date, active_kcal, resting_kcal FROM energy_days WHERE user_id = ?1 AND date BETWEEN ?2 AND ?3")
+      .bind(userId, dates[0], dates[dates.length - 1])
+      .all<{ date: string; active_kcal: number | null; resting_kcal: number | null }>();
+    for (const b of burn) {
+      const d = byDate.get(b.date);
+      if (d) Object.assign(d, { active_kcal: b.active_kcal, resting_kcal: b.resting_kcal });
+    }
   }
   return byDate;
 }

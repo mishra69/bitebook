@@ -13,6 +13,8 @@ export type DayTotals = {
   fat_g: number;
   fiber_g: number;
   fiber_meals: number;
+  active_kcal: number | null; // the day's burn from Apple Health (D52)
+  resting_kcal: number | null;
 };
 export type Overview = {
   days: DayTotals[];
@@ -33,7 +35,7 @@ export function dayWindow(o: Overview, days: number, today = new Date()): (DayTo
     const d = new Date(today);
     d.setDate(d.getDate() - i);
     const date = localDate(d);
-    const t = o.days.find((x) => x.date === date) ?? { date, meals: 0, analyzed: 0, analyzing: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, fiber_meals: 0 };
+    const t = o.days.find((x) => x.date === date) ?? { date, meals: 0, analyzed: 0, analyzing: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0, fiber_meals: 0, active_kcal: null, resting_kcal: null };
     out.push({ ...t, complete: t.meals > 0 && t.analyzed === t.meals });
   }
   return out;
@@ -46,6 +48,23 @@ export function usualDay(o: Overview, today = new Date()) {
   if (past.length === 0) return null;
   const avg = (k: "kcal" | "protein_g") => Math.round(past.reduce((n, d) => n + d[k], 0) / past.length);
   return { days: past.length, kcal: avg("kcal"), protein_g: avg("protein_g") };
+}
+
+// A day's total burn from Apple Health (D52): active plus resting, only when both arrived
+// (resting alone is most of it, so one without the other would mislead).
+export const burned = (d: Pick<DayTotals, "active_kcal" | "resting_kcal">) =>
+  d.active_kcal !== null && d.resting_kcal !== null ? d.active_kcal + d.resting_kcal : null;
+
+// The last 7 days before today: the usual burn (days with one), and the average deficit
+// over those that are also fully analyzed (a half-analyzed day would overstate it).
+export function burnWeek(o: Overview, today = new Date()) {
+  const past = dayWindow(o, 8, today).slice(1);
+  const withBurn = past.filter((d) => burned(d) !== null);
+  const scored = withBurn.filter((d) => d.complete);
+  if (withBurn.length === 0) return null;
+  const usualBurn = Math.round(withBurn.reduce((n, d) => n + burned(d)!, 0) / withBurn.length);
+  const avgDeficit = scored.length ? Math.round(scored.reduce((n, d) => n + burned(d)! - d.kcal, 0) / scored.length) : null;
+  return { burnDays: withBurn.length, usualBurn, deficitDays: scored.length, avgDeficit };
 }
 
 // Loads it, reloads when meals change, and checks back while something is being analyzed;

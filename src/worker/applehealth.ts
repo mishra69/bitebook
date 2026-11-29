@@ -2,6 +2,7 @@ import { HANDLED } from "./handled";
 import { Hono } from "hono";
 import type { AppEnv } from "./index";
 import { ulid } from "../shared/ulid";
+import { parseDays } from "../shared/energy";
 
 // Apple Health export (D34). A web app can't write to HealthKit, so an iOS Shortcut does:
 // it asks /shortcut/meals for the meals not yet sent, logs each as Health samples at the
@@ -42,7 +43,10 @@ appleHealth.get("/apple-health", async (c) => {
     .bind(user.id)
     .first<{ sent: number; changed_after: number }>();
   const waiting = (await settledMeals(c.env.DB, user.id, Date.now())).length;
-  return c.json({ key: key ?? null, last_run: last ?? null, sent: counts?.sent ?? 0, changed_after: counts?.changed_after ?? 0, waiting });
+  const energy = await c.env.DB.prepare("SELECT COUNT(*) AS days, MAX(date) AS last_date, MAX(updated_at) AS updated_at FROM energy_days WHERE user_id = ?1")
+    .bind(user.id)
+    .first<{ days: number; last_date: string | null; updated_at: string | null }>();
+  return c.json({ key: key ?? null, last_run: last ?? null, sent: counts?.sent ?? 0, changed_after: counts?.changed_after ?? 0, waiting, energy });
 });
 
 // POST /api/apple-health/key — a new key for the Shortcut, shown once. Replaces any old one.
@@ -192,6 +196,37 @@ function clockTime(ms: number, tz: string) {
     return new Date(ms).toISOString().slice(11, 16) + " UTC";
   }
 }
+
+// POST /shortcut/energy {active, resting} — the day's burn from Health (D52), each as text
+// with one "<date>=<kcal>" line per day (src/shared/energy.ts). Every run sends the last 30
+// days; a day's numbers replace what was there, so late syncs fill in. A type left out
+// keeps what Bitebook already has for that day.
+shortcut.post("/energy", async (c) => {
+  const userId = c.get("userId");
+  const body = await c.req.json<{ active?: unknown; resting?: unknown }>().catch(() => null);
+  if (!body) return c.json({ error: "bad_request", message: "Send JSON with active and resting." }, 400);
+  const active = parseDays(body.active);
+  const resting = parseDays(body.resting);
+  // Only recent days, and none from the future (a day of slack for time zones).
+  const now = Date.now();
+  const recent = (d: string) => Date.parse(d) > now - 62 * 86_400_000 && Date.parse(d) < now + 86_400_000;
+  const dates = [...new Set([...active.keys(), ...resting.keys()])].filter(recent).sort();
+  const at = new Date().toISOString();
+  if (dates.length) {
+    await c.env.DB.batch(
+      dates.map((d) =>
+        c.env.DB.prepare(
+          `INSERT INTO energy_days (user_id, date, active_kcal, resting_kcal, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+           ON CONFLICT (user_id, date) DO UPDATE SET active_kcal = COALESCE(?3, active_kcal), resting_kcal = COALESCE(?4, resting_kcal), updated_at = ?5`,
+        ).bind(userId, d, active.get(d) ?? null, resting.get(d) ?? null, at),
+      ),
+    );
+  }
+  const message = dates.length
+    ? `Burn saved for ${dates.length} day${dates.length === 1 ? "" : "s"} (${dates[0]} to ${dates[dates.length - 1]}).`
+    : "No burn received: check the Active Energy and Resting Energy steps.";
+  return c.json({ ok: true, days: dates.length, message });
+});
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // e.g. "October 26, 2026 at 9:47 PM"

@@ -1,5 +1,5 @@
 import { mealHref } from "./lib/router";
-import { localDate, usualDay, useOverview } from "./lib/overview";
+import { burnWeek, localDate, usualDay, useOverview } from "./lib/overview";
 
 const n = (v: number) => Math.round(v).toLocaleString();
 
@@ -10,6 +10,7 @@ export function TodayPanel() {
   if (!o) return null;
   const today = o.days.find((d) => d.date === localDate());
   const usual = usualDay(o);
+  const week = burnWeek(o);
   return (
     <>
       {o.questions.length > 0 && (
@@ -38,6 +39,26 @@ export function TodayPanel() {
             {today.analyzed} of {today.meals} meal{today.meals === 1 ? "" : "s"} analyzed
             {today.analyzing > 0 && ` · ${today.analyzing} analyzing`}
             {usual && ` · a usual day: ~${n(usual.kcal)} kcal, ${n(usual.protein_g)} g protein`}
+          </p>
+        </section>
+      )}
+      {week && (
+        <section class="card week-burn" aria-label="Burn and deficit, last 7 days">
+          <p>
+            {week.avgDeficit === null ? (
+              <strong>Usual burn: ~{n(week.usualBurn)} kcal a day</strong>
+            ) : (
+              <>
+                <strong>
+                  Last 7 days: average {week.avgDeficit >= 0 ? "deficit" : "surplus"} ~{n(Math.abs(week.avgDeficit))} kcal a day
+                </strong>
+              </>
+            )}
+          </p>
+          <p class="muted small">
+            {week.avgDeficit !== null && `You usually burn ~${n(week.usualBurn)} kcal · `}
+            from Apple Health, {week.burnDays} day{week.burnDays === 1 ? "" : "s"}
+            {week.avgDeficit !== null && week.deficitDays < week.burnDays && ` · deficit over the ${week.deficitDays} fully analyzed`}
           </p>
         </section>
       )}

@@ -64,6 +64,37 @@ test("the Shortcut gets settled meals once, with a date and plain numbers, and c
   expect(status.last_run.meals).toBeGreaterThanOrEqual(2);
 });
 
+test("the Shortcut sends each day's burn, and Meals shows burn and deficit", async ({ page, request }) => {
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  // A finished day with an analyzed meal (512 kcal), two days ago.
+  await analyzedMeal(request, `${day(2)}T12:30:00-06:00`, "burn day lunch", true);
+  const lines = (pairs: [string, number][]) => pairs.map(([d, v]) => `${d}T00:00:00-06:00=${v}`).join("\n");
+  const res = await shortcut(request, "/shortcut/energy", "POST");
+  expect(res.status()).toBe(400); // no body
+  const sent = await request.fetch("/shortcut/energy", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    data: { active: lines([[day(2), 612.5], [day(3), 400]]), resting: lines([[day(2), 1700], [day(3), 1650]]) + "\nnot a line" },
+  });
+  expect(await sent.json()).toMatchObject({ ok: true, days: 2, message: expect.stringContaining("Burn saved for 2 days") });
+  // Sent again with new numbers (a late Watch sync): replaced, not added.
+  await request.fetch("/shortcut/energy", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    data: { active: lines([[day(2), 700]]) },
+  });
+  const { days } = await (await request.get(`/api/days?before=${day(1)}&limit=5`)).json();
+  const d2 = days.find((d: { date: string }) => d.date === day(2));
+  expect(d2).toMatchObject({ active_kcal: 700, resting_kcal: 1700 });
+  expect((await (await request.get("/api/apple-health")).json()).energy.days).toBeGreaterThanOrEqual(2);
+
+  // The day row: burned 2,400, ate its meals; the week card: usual burn and average deficit.
+  await openApp(page);
+  const row = page.locator("li.day").filter({ hasText: "Burned 2,400" });
+  await expect(row.locator(".day-burn")).toContainText(/Burned 2,400 · (deficit|surplus) (≤ )?[\d,]+/);
+  await expect(page.locator(".week-burn")).toContainText(/Last 7 days: average (deficit|surplus) ~[\d,]+ kcal a day|Usual burn: ~[\d,]+ kcal a day/);
+});
+
 test("a meal re-estimated after it was sent is counted, and a revoked key stops working", async ({ request }) => {
   const sentMeal = created[0];
   const at = new Date().toISOString();

@@ -138,7 +138,7 @@ rows and files for good.
 
 ## 4. Data model (D1)
 
-> **Tier:** Contract · **Verified:** 2026-11-21 · **Expires:** 2027-05-21
+> **Tier:** Contract · **Verified:** 2026-11-29 · **Expires:** 2027-05-29
 >
 > Once a table exists in `migrations/`, the migration is authoritative. Reduce its part
 > of this section to the reasoning behind it. Implemented so far: `users` (0001, rebuilt in 0002), `meals` and `photos` (0003),
@@ -149,7 +149,8 @@ rows and files for good.
 > open questions and `analysis_jobs` (0014, D28), `batches.request_params` (0015, D33),
 > `health_keys`, `health_runs` and `health_exports` (0016, D34); `users.picture_url` (0017, D41);
 > `voice_notes` rebuilt with its own id and a position, up to five per meal (0018, D46);
-> `meals.reanalyze_at`, "Analyze again" after a skip (0019, D51).
+> `meals.reanalyze_at`, "Analyze again" after a skip (0019, D51); `energy_days`, each day's
+> burn from Apple Health (0020, D52).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
 **Ownership rule:** every table except `users` has `user_id TEXT NOT NULL REFERENCES
@@ -301,7 +302,7 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
 
 ## 7. Capture: what still needs an iPhone
 
-> **Tier:** Plan · **Verified:** 2026-10-31 · **Expires:** 2026-12-17
+> **Tier:** Plan · **Verified:** 2026-11-29 · **Expires:** 2026-12-17
 
 Capture is built (`src/app/Capture.tsx`, `src/app/lib/`, `src/worker/meals.ts`). Checked on
 the iPhone by 2026-10-23: reload behind the camera, offline save then upload on
@@ -325,6 +326,10 @@ Still to check, then delete this section:
 - **Reminders:** turn them on from the card on Meals (home-screen app only), then
   avatar → Settings → Reminders → "Send a test". Does it arrive, and does tapping it open
   Meals? Does the 10:30 pm one arrive on time?
+- **Burn from Apple Health (D52):** add the burn steps to "Bitebook to Health" (Settings →
+  Apple Health → "Add your burn to the Shortcut") and run it. Does "Find Health Samples"
+  group by day as described, and does the reply say "Burn saved for 30 days"? Do the daily
+  totals match Fitness (active + resting)? Do the day rows and the 7-day card look right?
 - **Several voice notes (D46):** record one, tap "Add another voice note", record again,
   save. Do both play on the meal's page, in order, and does the estimate count a second
   helping described in the second note?
@@ -393,10 +398,11 @@ easy enough for family members.
 
 ## 10. Screens
 
-> **Tier:** Plan · **Verified:** 2026-10-31 · **Expires:** 2027-01-31
+> **Tier:** Plan · **Verified:** 2026-11-29 · **Expires:** 2027-02-28
 
 Built (`src/app/`): no tabs. The home screen is Meals (capture, questions waiting,
-running total, chat-waiting card, today's meals, then earlier days as one row per day with
+running total, chat-waiting card, the last 7 days' burn and deficit (D52), today's meals,
+then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
 initial) opens Trends (daily charts, latest comment), Memory and Settings, each with
@@ -408,7 +414,7 @@ the running total.
 
 ## 11. Build order
 
-> **Tier:** Plan · **Verified:** 2026-11-07 · **Expires:** 2027-02-07
+> **Tier:** Plan · **Verified:** 2026-11-29 · **Expires:** 2027-02-28
 
 *Steps 1–5 are built, plus questions (D18), per-photo times and draft auto-save (D19),
 voice notes (D21), fiber (D22), missed meals without a photo (D24), reminders (D25), the
@@ -466,6 +472,11 @@ about 2,600 input tokens per photo):
   its reasons, to accept or adjust; shares its picture of the user with the coaching tip.
   Open: calories need a floor as well as a ceiling (far under is a missed meal or a bad
   day, not a win); which option.
+  Deficit as the calorie goal (2026-11-08): burned − eaten, with a goal like 200 kcal a
+  day, makes calories a ring to close. The burn isn't live, so today gets a budget from the
+  usual burn minus the goal, filled live by meals; finished days are scored on the real
+  burn. Optional later: more Shortcut runs in the day so activity grows the budget. Step 1,
+  the burn import and deficit numbers, is built (D52); goals and rings are step 2.
 - **Search** (added 2026-11-07). A search icon in the header; every word must match, across
   each meal's newest description, its note and its voice transcripts, plus remembered
   foods by name (those listed first, with their saved values). Mockups:
