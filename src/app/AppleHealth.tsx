@@ -74,7 +74,7 @@ export function AppleHealth() {
             {!key && (
               <details class="burn-guide">
                 <summary>{s.energy?.days ? "How the Shortcut reads your burn" : "Add your burn to the Shortcut (new)"}</summary>
-                <BurnSteps header="the same Authorization header as its other steps" />
+                <BurnSteps header="the same Authorization header as its other steps (copy it from the first Get Contents of URL: Show More → Headers; Bitebook can't show your key again, and New key would stop the current one)" />
               </details>
             )}
             {s.changed_after > 0 && (
