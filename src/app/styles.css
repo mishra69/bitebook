@@ -298,3 +298,6 @@ ul { margin: 0; padding-left: 1.2rem; }
 .day-burn strong { color: var(--fg); }
 .week-burn p { margin: 0; }
 .week-burn { display: grid; gap: 0.25rem; margin: 0.5rem 0; }
+
+/* Long addresses and keys break anywhere rather than push the screen sideways on a phone. */
+code, .mono { overflow-wrap: anywhere; }

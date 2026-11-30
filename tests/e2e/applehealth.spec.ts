@@ -111,6 +111,9 @@ test("Settings sets it up: a key shown once, with the Shortcut steps", async ({ 
   await card.getByRole("button", { name: "Set up the Shortcut" }).click();
   await expect(card.locator(".mono")).toHaveText(/^bb_[\w-]{32}$/);
   await expect(card.locator(".guide")).toContainText("Log Health Sample");
+  // The guide's long address wraps: nothing on a phone scrolls sideways.
+  const screen = page.locator("main.screen");
+  expect(await screen.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   await expect(card.locator(".guide")).toContainText("done_url");
   await page.reload();
   await expect(card.locator(".mono")).toHaveCount(0); // never shown again
