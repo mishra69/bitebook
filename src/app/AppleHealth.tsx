@@ -98,25 +98,26 @@ export function AppleHealth() {
 // The end of the same Shortcut: read Active and Resting Energy per day and send them (D52),
 // so one Shortcut and one automation do both directions.
 function BurnSteps({ header }: { header: string }) {
-  const url = `${location.origin}/shortcut/energy`;
+  const url = `${location.origin}/shortcut/energy?active=`;
   return (
     <ol class="steps">
       <li>
-        <b>Find Health Samples</b> where Type is <b>Active Energy</b> and Start Date <b>is in the last 30 days</b>; Group By <b>Day</b>;
-        Sort by Start Date.
+        <b>Find Health Samples</b> where Type is <b>Active Energy</b> and Start Date <b>is in the last 30 days</b>; Unit <b>kcal</b>;
+        Group By <b>Day</b>; Fill Missing <b>off</b>; Sort by Start Date.
       </li>
       <li>
         <b>Repeat with Each</b> item in <i>Health Samples</i>: a <b>Text</b> action holding the <i>Repeat Item</i>’s <b>Start Date</b>{" "}
         (tap it, Date Format <b>ISO 8601</b>), then <code>=</code>, then the <i>Repeat Item</i>’s <b>Value</b>. <b>End Repeat</b>, then{" "}
-        <b>Combine Text</b> with New Lines and <b>Set Variable</b> <code>Active</code>.
+        <b>Combine Text</b> with <b>Custom</b> <code>;</code> and <b>Set Variable</b> <code>Active</code>.
       </li>
       <li>
         The same for <b>Resting Energy</b>, into a variable <code>Resting</code>.
       </li>
       <li>
-        <b>Get Contents of URL</b>: <code>{url}</code>{" "}
-        <button class="link" onClick={() => copy(url, "Address")}>copy</button>. Method <b>POST</b>, {header}, Request Body <b>JSON</b>:{" "}
-        <code>active</code> = <i>Active</i>, <code>resting</code> = <i>Resting</i> (both Text). It answers with how many days were saved.
+        <b>Get Contents of URL</b>, Method <b>GET</b>, {header}, no request body. Its address: <code>{url}</code>{" "}
+        <button class="link" onClick={() => copy(url, "Address")}>copy</button>, then the <i>Active</i> variable, then{" "}
+        <code>&amp;resting=</code>, then the <i>Resting</i> variable. The burn travels in the address: on iPhone a Shortcut’s request with a
+        body may never arrive. It answers with how many days were saved.
       </li>
     </ol>
   );

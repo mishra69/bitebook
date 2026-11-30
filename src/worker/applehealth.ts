@@ -218,31 +218,46 @@ function clockTime(ms: number, tz: string) {
 // days; a day's numbers replace what was there, so late syncs fill in. A type left out
 // keeps what Bitebook already has for that day.
 shortcut.post("/energy", async (c) => {
-  const userId = c.get("userId");
   const body = await c.req.json<{ active?: unknown; resting?: unknown }>().catch(() => null);
   if (!body) return c.json({ error: "bad_request", message: "Send JSON with active and resting." }, 400);
-  const active = parseDays(body.active);
-  const resting = parseDays(body.resting);
+  return c.json(await saveBurn(c.env.DB, c.get("userId"), body.active, body.resting));
+});
+
+// GET /shortcut/energy?active=…&resting=… — the same, in the address, days separated by ";"
+// (D53). On the user's iPhone a Shortcut's POST with a body never reached Bitebook, while
+// requests without one always did; 30 days of two numbers is about 2 KB, well within a URL.
+shortcut.get("/energy", async (c) => {
+  const active = c.req.query("active");
+  const resting = c.req.query("resting");
+  if (active === undefined && resting === undefined) return c.json({ error: "bad_request", message: "Add ?active=…&resting=… to the address." }, 400);
+  return c.json(await saveBurn(c.env.DB, c.get("userId"), active, resting));
+});
+
+async function saveBurn(db: D1Database, userId: string, activeIn: unknown, restingIn: unknown) {
+  const active = parseDays(activeIn);
+  const resting = parseDays(restingIn);
   // Only recent days, and none from the future (a day of slack for time zones).
   const now = Date.now();
   const recent = (d: string) => Date.parse(d) > now - 62 * 86_400_000 && Date.parse(d) < now + 86_400_000;
   const dates = [...new Set([...active.keys(), ...resting.keys()])].filter(recent).sort();
   const at = new Date().toISOString();
   if (dates.length) {
-    await c.env.DB.batch(
+    await db.batch(
       dates.map((d) =>
-        c.env.DB.prepare(
-          `INSERT INTO energy_days (user_id, date, active_kcal, resting_kcal, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-           ON CONFLICT (user_id, date) DO UPDATE SET active_kcal = COALESCE(?3, active_kcal), resting_kcal = COALESCE(?4, resting_kcal), updated_at = ?5`,
-        ).bind(userId, d, active.get(d) ?? null, resting.get(d) ?? null, at),
+        db
+          .prepare(
+            `INSERT INTO energy_days (user_id, date, active_kcal, resting_kcal, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (user_id, date) DO UPDATE SET active_kcal = COALESCE(?3, active_kcal), resting_kcal = COALESCE(?4, resting_kcal), updated_at = ?5`,
+          )
+          .bind(userId, d, active.get(d) ?? null, resting.get(d) ?? null, at),
       ),
     );
   }
   const message = dates.length
     ? `Burn saved for ${dates.length} day${dates.length === 1 ? "" : "s"} (${dates[0]} to ${dates[dates.length - 1]}).`
     : "No burn received: check the Active Energy and Resting Energy steps.";
-  return c.json({ ok: true, days: dates.length, message });
-});
+  return { ok: true, days: dates.length, message };
+}
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // e.g. "October 26, 2026 at 9:47 PM"

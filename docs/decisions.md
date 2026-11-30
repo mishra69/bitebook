@@ -777,3 +777,16 @@ Shown: each earlier day gets "Burned 2,400 · deficit 612" (≤ while a meal isn
 burn counts only when both active and resting arrived), and Meals a "Last 7 days: average
 deficit ~N kcal a day" card with the usual burn. Today shows no deficit: its burn is partial
 until the day ends. Goals, today's live budget and the rings are step 2.
+
+## D53 · 2026-11-30 · The burn travels in the address
+
+On the user's iPhone the Shortcut's POST to `/shortcut/energy` failed every time with "The
+network connection was lost", while its other requests (a GET, and a POST with an empty
+body) arrived. A new log of each Shortcut request (in `diag_events`, type `shortcut`) showed
+the burn request never reached Bitebook at all; the same request sent from elsewhere was
+saved in a third of a second, and its content, checked with Quick Look on the phone, was
+right. Something on the phone's side fails to send a body to Bitebook: not diagnosed further.
+
+So `/shortcut/energy` also takes the burn in the address: `?active=…&resting=…`, days joined
+with ";" (about 2 KB for 30 days of both). The POST stays for any Shortcut where it works.
+The Settings guide now describes the GET.
