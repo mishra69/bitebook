@@ -83,7 +83,23 @@ shortcut.use("*", async (c, next) => {
   if (!row) return c.json({ error: "bad_key", message: "This Shortcut's key isn't valid. Make a new one in Bitebook → Settings → Apple Health." }, 401);
   await c.env.DB.prepare("UPDATE health_keys SET last_used_at = ?2 WHERE id = ?1").bind(row.id, new Date().toISOString()).run();
   c.set("userId", row.user_id);
-  await next();
+  // Each Shortcut request goes in the user's diagnostics (D23's table), so a run that fails
+  // on the phone shows whether it reached Bitebook, how big it was and how it ended.
+  const started = Date.now();
+  const what = { method: c.req.method, path: new URL(c.req.url).pathname, bytes: c.req.header("Content-Length") ?? null, type: c.req.header("Content-Type") ?? null };
+  const log = (data: Record<string, unknown>) =>
+    c.env.DB.prepare("INSERT INTO diag_events (user_id, t_ms, type, data, received_at) VALUES (?1, ?2, 'shortcut', ?3, ?4)")
+      .bind(row.user_id, Date.now(), JSON.stringify({ ...what, ...data }), new Date().toISOString())
+      .run()
+      .catch(() => {});
+  await log({ at: "start" });
+  try {
+    await next();
+    await log({ at: "end", status: c.res.status, ms: Date.now() - started });
+  } catch (e) {
+    await log({ at: "error", error: String((e as Error).message ?? e).slice(0, 300), ms: Date.now() - started });
+    throw e;
+  }
 });
 
 // GET /shortcut/meals — the settled meals not yet sent, oldest first, shaped for Shortcuts:
