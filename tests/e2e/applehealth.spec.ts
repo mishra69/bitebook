@@ -87,6 +87,7 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   const inUrl = await shortcut(request, `/shortcut/energy?active=${day(3)}=410;${day(4)}=300&resting=${encodeURIComponent(`${day(3)}=1640\n${day(4)}=1600`)}`);
   expect(await inUrl.json()).toMatchObject({ ok: true, days: 2 });
   expect((await shortcut(request, "/shortcut/energy")).status()).toBe(400);
+  expect(await (await shortcut(request, `/shortcut/burn?active=${day(3)}=410`)).json()).toMatchObject({ ok: true, days: 1 }); // the same, by another name
   const { days } = await (await request.get(`/api/days?before=${day(1)}&limit=5`)).json();
   const d2 = days.find((d: { date: string }) => d.date === day(2));
   expect(d2).toMatchObject({ active_kcal: 700, resting_kcal: 1700 });
