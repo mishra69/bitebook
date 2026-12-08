@@ -790,3 +790,20 @@ right. Something on the phone's side fails to send a body to Bitebook: not diagn
 So `/shortcut/energy` also takes the burn in the address: `?active=…&resting=…`, days joined
 with ";" (about 2 KB for 30 days of both). The POST stays for any Shortcut where it works.
 The Settings guide now describes the GET.
+
+## D54 · 2026-12-08 · What actually broke the burn request
+
+Supersedes D53's explanation, not its change. The burn request never reached Bitebook because
+its header *name* was `Authorization ` with a trailing space: added by the keyboard's word
+suggestion when typed. A header name can't contain a space, and iPhone dropped the request
+("The network connection was lost") instead of sending it. The meals step, typed weeks
+earlier without the suggestion, worked; every header added since failed, with or without a
+body. Found by a one-step test Shortcut: the same request without the header got Bitebook's
+"key isn't valid" reply, and with the word pasted it worked.
+
+Kept: the GET form of `/shortcut/energy` (D53, now in the guide) and the per-request log in
+`diag_events` (type `shortcut`), which is what showed the request never arrived. Removed: the
+temporary `/shortcut/burn` alias. The Settings guide now says to paste the word
+`Authorization`, to keep the key in one Text action at the top of the Shortcut, and to save
+the key in a password manager when it's shown (Bitebook stores only its fingerprint; showing
+it later was offered and declined).

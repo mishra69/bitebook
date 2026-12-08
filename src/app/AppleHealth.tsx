@@ -74,7 +74,7 @@ export function AppleHealth() {
             {!key && (
               <details class="burn-guide">
                 <summary>{s.energy?.days ? "How the Shortcut reads your burn" : "Add your burn to the Shortcut (new)"}</summary>
-                <BurnSteps header="the same Authorization header as its other steps (copy it from the first Get Contents of URL: Show More → Headers; Bitebook can't show your key again, and New key would stop the current one)" />
+                <BurnSteps header="the same Authorization header as its other steps (the name pasted, not typed: the keyboard's suggestion adds a hidden space; the value copied from the first Get Contents of URL, Show More → Headers, or your password manager)" />
               </details>
             )}
             {s.changed_after > 0 && (
@@ -135,11 +135,16 @@ function Guide({ url, keyValue }: { url: string; keyValue: string }) {
         <button class="button secondary" onClick={() => copy(url, "Address")}>Copy address</button>{" "}
         <button class="button secondary" onClick={() => copy(header, "Header value")}>Copy header value</button>
       </p>
+      <p class="muted small">
+        Save the key in your password manager now: Bitebook keeps only a fingerprint of it and can't show it again. In the
+        Shortcut, paste it into one <b>Text</b> action at the top and use that Text as the header value in every step.
+      </p>
       <p><strong>Build the Shortcut</strong> (Shortcuts app → +, name it “Bitebook to Health”):</p>
       <ol class="steps">
         <li>
           <b>Get Contents of URL</b>: paste the address. Tap ▸ to show more: Method <b>GET</b>, Headers → add <code>Authorization</code> with the
-          header value.
+          header value (the Text from the top). Paste the word <code>Authorization</code> too, don't type it: the keyboard’s suggestion adds a
+          hidden space, and a header name with a space makes iPhone drop the request (“The network connection was lost”).
         </li>
         <li>
           <b>Get Dictionary Value</b>: Value for <code>meals</code> in <i>Contents of URL</i>.

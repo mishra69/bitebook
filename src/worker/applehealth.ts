@@ -217,8 +217,6 @@ function clockTime(ms: number, tz: string) {
 // with one "<date>=<kcal>" line per day (src/shared/energy.ts). Every run sends the last 30
 // days; a day's numbers replace what was there, so late syncs fill in. A type left out
 // keeps what Bitebook already has for that day.
-// /shortcut/burn is the same endpoint under another name (D53): from the user's iPhone every
-// request to /shortcut/energy was dropped before reaching Bitebook, while /shortcut/meals got through.
 shortcut.post("/energy", async (c) => {
   const body = await c.req.json<{ active?: unknown; resting?: unknown }>().catch(() => null);
   if (!body) return c.json({ error: "bad_request", message: "Send JSON with active and resting." }, 400);
@@ -228,14 +226,12 @@ shortcut.post("/energy", async (c) => {
 // GET /shortcut/energy?active=…&resting=… — the same, in the address, days separated by ";"
 // (D53). On the user's iPhone a Shortcut's POST with a body never reached Bitebook, while
 // requests without one always did; 30 days of two numbers is about 2 KB, well within a URL.
-shortcut.get("/energy", async (c) => burnFromQuery(c));
-shortcut.get("/burn", async (c) => burnFromQuery(c));
-async function burnFromQuery(c: import("hono").Context<ShortcutEnv>) {
+shortcut.get("/energy", async (c) => {
   const active = c.req.query("active");
   const resting = c.req.query("resting");
   if (active === undefined && resting === undefined) return c.json({ error: "bad_request", message: "Add ?active=…&resting=… to the address." }, 400);
   return c.json(await saveBurn(c.env.DB, c.get("userId"), active, resting));
-}
+});
 
 async function saveBurn(db: D1Database, userId: string, activeIn: unknown, restingIn: unknown) {
   const active = parseDays(activeIn);
