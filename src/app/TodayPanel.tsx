@@ -1,17 +1,16 @@
 import { mealHref } from "./lib/router";
-import { burnWeek, localDate, pctNote, usualDay, useOverview } from "./lib/overview";
+import { localDate, usualDay, useOverview } from "./lib/overview";
+import { WeekRings } from "./Rings";
 
 const n = (v: number) => Math.round(v).toLocaleString();
 
 // The top of Meals (D30, D37): the model's questions waiting for an answer, the day's running
-// total against a usual day, and, in chat mode, the meals waiting for a handoff.
+// total against a usual day, the last 7 days in rings (D56), and, in chat mode, the meals waiting for a handoff.
 export function TodayPanel() {
   const o = useOverview(8);
   if (!o) return null;
   const today = o.days.find((d) => d.date === localDate());
   const usual = usualDay(o);
-  const week = burnWeek(o);
-  const pct = pctNote(o.burn_pct);
   return (
     <>
       {o.questions.length > 0 && (
@@ -43,27 +42,7 @@ export function TodayPanel() {
           </p>
         </section>
       )}
-      {week && (
-        <section class="card week-burn" aria-label="Burn and deficit, last 7 days">
-          <p>
-            {week.avgDeficit === null ? (
-              <strong>Usual burn: ~{n(week.usualBurn)} kcal a day</strong>
-            ) : (
-              <>
-                <strong>
-                  Last 7 days: average {week.avgDeficit >= 0 ? "deficit" : "surplus"} ~{n(Math.abs(week.avgDeficit))} kcal a day
-                </strong>
-              </>
-            )}
-          </p>
-          <p class="muted small">
-            {week.avgDeficit !== null && `You usually burn ~${n(week.usualBurn)} kcal · `}
-            from Apple Health, {week.burnDays} day{week.burnDays === 1 ? "" : "s"}
-            {week.avgDeficit !== null && week.deficitDays < week.burnDays && ` · deficit over the ${week.deficitDays} fully analyzed`}
-            {pct && ` · ${pct}`}
-          </p>
-        </section>
-      )}
+      <WeekRings o={o} />
       {o.chat_open > 0 && (
         <a class="card chat-open" href="#/analyze">
           {o.chat_open === 1 ? "A batch is" : `${o.chat_open} batches are`} waiting for the chatbot's reply → <strong>Paste the reply</strong>

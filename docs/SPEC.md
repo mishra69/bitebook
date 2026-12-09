@@ -151,7 +151,7 @@ rows and files for good.
 > `voice_notes` rebuilt with its own id and a position, up to five per meal (0018, D46);
 > `meals.reanalyze_at`, "Analyze again" after a skip (0019, D51); `energy_days`, each day's
 > burn from Apple Health (0020, D52); `users.active_pct` and `resting_pct`, how much of it
-> counts (0021, D55).
+> counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
 **Ownership rule:** every table except `users` has `user_id TEXT NOT NULL REFERENCES
@@ -331,6 +331,9 @@ Still to check, then delete this section:
   Apple Health → "Add your burn to the Shortcut") and run it. Does "Find Health Samples"
   group by day as described, and does the reply say "Burn saved for 30 days"? Do the daily
   totals match Fitness (active + resting)? Do the day rows and the 7-day card look right?
+- **Rings (D56):** Meals → the "Last 7 days" row under Today: today dashed, days with
+  unanalyzed meals empty. Trends → Rings: does the month fit, and does tapping a day show its
+  numbers? Settings → Goals: change one; do past days re-score?
 - **Burn percentages (D55):** Settings → Apple Health → set active and resting, Save. Do the
   day rows and the 7-day card change, past days too, with "active counted at …" on the card?
 - **Several voice notes (D46):** record one, tap "Add another voice note", record again,
@@ -401,18 +404,18 @@ easy enough for family members.
 
 ## 10. Screens
 
-> **Tier:** Plan · **Verified:** 2026-11-29 · **Expires:** 2027-02-28
+> **Tier:** Plan · **Verified:** 2026-12-09 · **Expires:** 2027-03-09
 
 Built (`src/app/`): no tabs. The home screen is Meals (capture, questions waiting,
-running total, chat-waiting card, the last 7 days' burn and deficit (D52), today's meals,
+running total, chat-waiting card, the last 7 days and today in rings (D56), today's meals,
 then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
-initial) opens Trends (daily charts, latest comment), Memory and Settings, each with
+initial) opens Trends (a month of rings, tap a day; daily charts; latest comment), Memory and Settings (goals among them), each with
 "← Meals"; tapping "Bitebook" also goes home. Other screens: Meal detail (analyses,
 questions, corrections) and Analyze (the chat handoff, reached from Meals and Trends).
 Signed out, the screen is just the icon, the name and the Google button, centered.
-See D29, D30, D37, D39, D41. Ideas for later: storage usage in Settings, daily targets for
+See D29, D30, D37, D39, D41, D56. Ideas for later: storage usage in Settings, daily targets for
 the running total.
 
 ## 11. Build order
@@ -479,9 +482,10 @@ about 2,600 input tokens per photo):
   day, makes calories a ring to close. The burn isn't live, so today gets a budget from the
   usual burn minus the goal, filled live by meals; finished days are scored on the real
   burn. Optional later: more Shortcut runs in the day so activity grows the budget. Step 1,
-  the burn import and deficit numbers, is built (D52), with burn percentages (D55); goals
-  and rings are step 2. The rings carry a note at the bottom when burn is counted at less
-  (or more) than 100%.
+  the burn import and deficit numbers, is built (D52), with burn percentages (D55). Step 2,
+  daily rings for deficit, protein and fiber with goals set by hand, is built (D56). Next:
+  a weekly goal, so the rest of the week can make up for a day (today can't be steered by
+  its own ring); carbs and fat as limits; the intake that proposes goals.
 - **A shareable Shortcut** (added 2026-12-09). New users get "Bitebook to Health" from an
   iCloud link instead of building it: the key is a Text action set up as an Import Question,
   so it's asked for on install and never shared. Settings then shows the key, the link and

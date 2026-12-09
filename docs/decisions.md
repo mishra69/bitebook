@@ -819,3 +819,23 @@ how the burn is measured, which was as wrong last month, and because nothing has
 against a goal yet. If the bias itself changes (a new watch), dated factors can be added
 later without losing anything. Wherever burn is shown with a factor other than 100%, a
 note says so ("active counted at 80%, resting at 95%"); the goal rings will carry it too.
+
+## D56 · 2026-12-09 · Daily rings: deficit, protein, fiber
+
+Three daily goals, all "more is better", drawn as nested rings like Apple Fitness: deficit
+(burned − eaten, burn counted per D55) outside, protein, fiber inside. Carbs and fat are left
+out for now. Goals are set in Settings (defaults 500 kcal, 130 g, 30 g) and, like the burn
+percentages, applied when read: a changed goal re-scores past days.
+
+Today is never scored: its burn only arrives with the 11:45 pm Shortcut, and how fast its
+meals are analyzed depends on the mode (chat, batch, API). It shows as dashed rings, filled
+the next morning. A past day waits (empty rings) until every meal on it is analyzed; one
+without a burn is scored on protein and fiber, with no deficit.
+
+Where: Meals shows the last 7 days plus today in one row under Today, replacing the
+7-day burn card; Trends opens on a month calendar of rings (tap a day for its numbers),
+with the old charts one tap away. Both end with the goals and the burn-percentage note.
+Mockups: https://claude.ai/artifact/YLXeFuFALKA5TVkgRqpQDa (D, F).
+
+Raised, for later: since today can't be steered by its own ring, a weekly goal that lets
+the rest of the week make up for a day.

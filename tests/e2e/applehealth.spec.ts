@@ -96,8 +96,12 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   await openApp(page);
   const row = page.locator("li.day").filter({ hasText: "Burned 2,400" });
   await expect(row.locator(".day-burn")).toContainText(/Burned 2,400 · (deficit|surplus) (≤ )?[\d,]+/);
-  await expect(page.locator(".week-burn")).toContainText(/Last 7 days: average (deficit|surplus) ~[\d,]+ kcal a day|Usual burn: ~[\d,]+ kcal a day/);
-  await expect(page.locator(".week-burn")).not.toContainText("counted at");
+  // Home: the last 7 days in rings, today dashed (D56).
+  const week = page.locator(".week-rings");
+  await expect(week.locator(".rings-day")).toHaveCount(8);
+  await expect(week.locator(".rings-day.is-today svg.rings.today")).toHaveCount(1);
+  await expect(week).toContainText(/Deficit \d+ of \d+/);
+  await expect(week).not.toContainText("counted at");
 
   // Counting only part of Health's burn (D55): set in Settings, applied to past days too,
   // while the stored numbers stay as Health sent them.
@@ -113,7 +117,27 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   expect(sql(`SELECT active_kcal FROM energy_days WHERE user_id = 'dev-user' AND date = '${day(2)}'`)[0].active_kcal).toBe(700);
   await openApp(page);
   await expect(page.locator("li.day").filter({ hasText: "Burned 2,090" })).toHaveCount(1);
-  await expect(page.locator(".week-burn")).toContainText("active counted at 80%, resting at 90%");
+  await expect(page.locator(".week-rings")).toContainText("active counted at 80%, resting at 90%");
+
+  // Goals, set in Settings, score past days too; Trends shows the month, a day's numbers on tap.
+  expect((await request.put("/api/goals", { data: { deficit_kcal: 10, protein_g: 20, fiber_g: 5 } })).status()).toBe(400);
+  await page.goto("/#/settings");
+  const goals = page.locator(".goals");
+  await goals.getByLabel("Deficit").fill("1500");
+  await goals.getByLabel("Protein").fill("20");
+  await goals.getByLabel("Fiber").fill("5");
+  await goals.getByRole("button", { name: "Save goals" }).click();
+  await expect(goals.getByRole("button", { name: "Save goals" })).toHaveCount(0);
+  await page.goto("/#/trends");
+  const cal = page.locator(".rings-calendar");
+  if (day(2).slice(0, 7) !== day(0).slice(0, 7)) await cal.getByRole("button", { name: "Previous month" }).click();
+  const n2 = Number(day(2).slice(8));
+  await cal.locator(".month-day").filter({ has: page.locator(`.tiny:text-is("${n2}")`) }).click();
+  const detail = cal.locator(".day-detail");
+  await expect(detail).toContainText(/Deficit[\s\S]*of 1,500 kcal/);
+  await expect(detail).toContainText("Burned 2,090");
+  await expect(cal).toContainText("Goals: 1,500 kcal deficit, 20 g protein, 5 g fiber");
+  await request.put("/api/goals", { data: { deficit_kcal: 500, protein_g: 130, fiber_g: 30 } });
   await request.put("/api/apple-health/burn-pct", { data: { active: 100, resting: 100 } });
 });
 

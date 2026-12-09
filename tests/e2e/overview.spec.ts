@@ -80,6 +80,9 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   await account.click();
   await page.getByRole("menuitem", { name: "Trends" }).click();
   await expect(page.getByRole("menu")).toHaveCount(0);
+  // Rings first (D56): the month, today dashed; the charts are a tap away.
+  await expect(page.locator(".rings-calendar .month-day svg.rings.today")).toHaveCount(1);
+  await page.getByRole("radio", { name: "Charts" }).click();
   await expect(page.locator(".chart .bar")).not.toHaveCount(0);
   await expect(page.locator(".readout")).toContainText(/kcal a day on average, over \d+ fully analyzed days?/);
   await page.getByRole("radio", { name: "protein" }).click();

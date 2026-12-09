@@ -7,6 +7,10 @@
   --bad: #c62828;
   --series-1: #2a78d6; /* chart bars (Trends), validated against --card */
   --grid: #e6e4de;
+  /* The daily rings (D56); each also fills its own track at low opacity. */
+  --ring-deficit: #d9452f;
+  --ring-protein: #2a78d6;
+  --ring-fiber: #3f8a1f;
   color-scheme: light dark;
   /* Install prompt (pwa-install.js) theming crosses its shadow boundary via these. */
   --pwa-accent: var(--fg);
@@ -23,6 +27,9 @@
     --bad: #ef9a9a;
     --series-1: #3987e5;
     --grid: #34352f;
+    --ring-deficit: #ff6f5e;
+    --ring-protein: #5aa7ff;
+    --ring-fiber: #a6e37f;
   }
 }
 * { box-sizing: border-box; }
@@ -299,8 +306,42 @@ ul { margin: 0; padding-left: 1.2rem; }
 .card.not-counted p { margin: 0; }
 .day-burn { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-burn strong { color: var(--fg); }
-.week-burn p { margin: 0; }
-.week-burn { display: grid; gap: 0.25rem; margin: 0.5rem 0; }
+.tiny { font-size: 0.7rem; }
+.ring-deficit { --ring: var(--ring-deficit); }
+.ring-protein { --ring: var(--ring-protein); }
+.ring-fiber { --ring: var(--ring-fiber); }
+.rings circle { fill: none; }
+.rings .track { stroke: var(--ring); stroke-opacity: 0.22; }
+.rings .bar { stroke: var(--ring); stroke-linecap: round; }
+.rings.today circle { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2.5 3; }
+.week-rings { display: grid; gap: 0.6rem; margin: 0.5rem 0; }
+.week-rings p { margin: 0; }
+.rings-head { display: flex; justify-content: space-between; align-items: baseline; }
+.rings-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
+.rings-day { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rings-day.is-today .small { font-weight: 700; }
+.rings-tally { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; }
+.rings-tally > span { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.5rem; }
+.rings-tally .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ring); display: inline-block; }
+.week-rings a { color: inherit; }
+.rings-note a { color: inherit; }
+.rings-calendar { display: grid; gap: 0.6rem; }
+.rings-calendar p { margin: 0; }
+.month-nav { display: flex; justify-content: space-between; align-items: center; }
+.month-nav .icon-button { width: 44px; height: 44px; font-size: 1.4rem; background: none; border: 0; color: var(--fg); }
+.month-nav .icon-button:disabled { opacity: 0.3; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.month-grid .wd { text-align: center; }
+.month-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; min-height: 58px; border: 0; border-radius: 10px; background: none; color: var(--fg); font: inherit; }
+.month-day.on { background: var(--card); outline: 1px solid var(--grid); }
+.month-day.future { color: var(--muted); opacity: 0.6; }
+.day-detail { display: grid; gap: 0.6rem; }
+.goal-bar-head { display: flex; justify-content: space-between; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.goal-bar-head .met { color: var(--ring); font-weight: 600; }
+.goal-bar-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ring) 22%, transparent); margin-top: 4px; }
+.goal-bar-fill { height: 6px; border-radius: 3px; background: var(--ring); }
+.goals label { display: block; margin: 0.4rem 0; }
+.goals input { width: 5.5rem; font: inherit; padding: 0.25rem 0.4rem; text-align: right; }
 
 /* Long addresses and keys break anywhere rather than push the screen sideways on a phone. */
 code, .mono { overflow-wrap: anywhere; }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { mealsChanged, onMealsChanged } from "./notify";
+import type { Goals } from "../../shared/rings";
 
 // The numbers behind Today's running total and the Trends charts (GET /api/overview).
 export type DayTotals = {
@@ -22,6 +23,7 @@ export type Overview = {
   latest: { text: string; suggestion: string | null; model: string; at: string } | null;
   auto_model: string | null;
   burn_pct: { active: number; resting: number }; // how much of Health's burn counts (D55)
+  goals: Goals; // the rings' daily goals (D56)
   chat_waiting: number;
   chat_open: number; // batches handed to a chat, waiting for the reply
 };
@@ -60,18 +62,6 @@ export const burned = (d: Pick<DayTotals, "active_kcal" | "resting_kcal">) =>
 export function pctNote(p: { active: number; resting: number }) {
   if (p.active === 100 && p.resting === 100) return null;
   return `active counted at ${p.active}%, resting at ${p.resting}%`;
-}
-
-// The last 7 days before today: the usual burn (days with one), and the average deficit
-// over those that are also fully analyzed (a half-analyzed day would overstate it).
-export function burnWeek(o: Overview, today = new Date()) {
-  const past = dayWindow(o, 8, today).slice(1);
-  const withBurn = past.filter((d) => burned(d) !== null);
-  const scored = withBurn.filter((d) => d.complete);
-  if (withBurn.length === 0) return null;
-  const usualBurn = Math.round(withBurn.reduce((n, d) => n + burned(d)!, 0) / withBurn.length);
-  const avgDeficit = scored.length ? Math.round(scored.reduce((n, d) => n + burned(d)! - d.kcal, 0) / scored.length) : null;
-  return { burnDays: withBurn.length, usualBurn, deficitDays: scored.length, avgDeficit };
 }
 
 // Loads it, reloads when meals change, and checks back while something is being analyzed;

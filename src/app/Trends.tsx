@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { dayWindow, localDate, useOverview, type DayTotals } from "./lib/overview";
+import { RingsCalendar } from "./Rings";
 
 const NUTRIENTS = [
   { key: "kcal", label: "kcal", unit: "kcal" },
@@ -27,6 +28,7 @@ export function Trends() {
   const [key, setKey] = useState<Key>("kcal");
   const [range, setRange] = useState<7 | 30>(7);
   const [focus, setFocus] = useState<string | null>(null);
+  const [view, setView] = useState<"rings" | "charts">("rings");
   if (!o) return <p class="muted">Loading…</p>;
 
   const nutrient = NUTRIENTS.find((x) => x.key === key)!;
@@ -36,6 +38,14 @@ export function Trends() {
 
   return (
     <section class="trends" aria-label="Trends">
+      <div class="chips" role="radiogroup" aria-label="View">
+        {(["rings", "charts"] as const).map((v) => (
+          <button key={v} role="radio" aria-checked={view === v} class={"chip" + (view === v ? " on" : "")} onClick={() => setView(v)}>
+            {v === "rings" ? "Rings" : "Charts"}
+          </button>
+        ))}
+      </div>
+      {view === "rings" ? <RingsCalendar o={o} /> : <>
       <div class="chips" role="radiogroup" aria-label="Nutrient">
         {NUTRIENTS.map((x) => (
           <button key={x.key} role="radio" aria-checked={key === x.key} class={"chip" + (key === x.key ? " on" : "")} onClick={() => setKey(x.key)}>
@@ -92,6 +102,7 @@ export function Trends() {
           </table>
         </details>
       </div>
+      </>}
 
       {o.latest && (
         <>

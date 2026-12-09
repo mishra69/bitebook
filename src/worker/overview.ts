@@ -1,5 +1,6 @@
 import { HANDLED } from "./handled";
 import { counted } from "../shared/energy";
+import { validGoals } from "../shared/rings";
 import { Hono } from "hono";
 import type { AppEnv } from "./index";
 
@@ -125,9 +126,9 @@ overview.get("/overview", async (c) => {
     )
       .bind(user.id)
       .first<{ summary: string; reply_model: string; imported_at: string; channel: string }>(),
-    c.env.DB.prepare("SELECT api_model, active_pct, resting_pct FROM users WHERE id = ?1")
+    c.env.DB.prepare("SELECT api_model, active_pct, resting_pct, goal_deficit_kcal, goal_protein_g, goal_fiber_g FROM users WHERE id = ?1")
       .bind(user.id)
-      .first<{ api_model: string | null; active_pct: number; resting_pct: number }>(),
+      .first<{ api_model: string | null; active_pct: number; resting_pct: number; goal_deficit_kcal: number; goal_protein_g: number; goal_fiber_g: number }>(),
     // Same rule as the Analyze screen's list: not analyzed, not in an open batch, not queued.
     c.env.DB.prepare(
       `SELECT COUNT(*) AS n FROM meals m WHERE m.user_id = ?1 AND m.deleted_at IS NULL
@@ -147,7 +148,19 @@ overview.get("/overview", async (c) => {
     latest: latest ? { ...(JSON.parse(latest.summary) as { text: string; suggestion: string | null }), model: latest.reply_model, at: latest.imported_at } : null,
     auto_model: settings?.api_model ?? null,
     burn_pct: { active: settings?.active_pct ?? 100, resting: settings?.resting_pct ?? 100 },
+    goals: { deficit_kcal: settings?.goal_deficit_kcal ?? 500, protein_g: settings?.goal_protein_g ?? 130, fiber_g: settings?.goal_fiber_g ?? 30 },
     chat_waiting: chatWaiting?.n ?? 0,
     chat_open: chatOpen?.n ?? 0,
   });
+});
+
+// PUT /api/goals {deficit_kcal, protein_g, fiber_g} — the rings' daily goals (D56), whole
+// numbers. Days are scored when read, so past days follow the new goals too.
+overview.put("/goals", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!validGoals(body)) return c.json({ error: "goals" }, 400);
+  await c.env.DB.prepare("UPDATE users SET goal_deficit_kcal = ?2, goal_protein_g = ?3, goal_fiber_g = ?4 WHERE id = ?1")
+    .bind(c.get("user").id, body.deficit_kcal, body.protein_g, body.fiber_g)
+    .run();
+  return c.json({ ok: true, goals: { deficit_kcal: body.deficit_kcal, protein_g: body.protein_g, fiber_g: body.fiber_g } });
 });
