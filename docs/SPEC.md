@@ -417,7 +417,7 @@ the running total.
 
 ## 11. Build order
 
-> **Tier:** Plan · **Verified:** 2026-11-29 · **Expires:** 2027-02-28
+> **Tier:** Plan · **Verified:** 2026-12-09 · **Expires:** 2027-03-09
 
 *Steps 1–5 are built, plus questions (D18), per-photo times and draft auto-save (D19),
 voice notes (D21), fiber (D22), missed meals without a photo (D24), reminders (D25), the
@@ -482,6 +482,11 @@ about 2,600 input tokens per photo):
   the burn import and deficit numbers, is built (D52), with burn percentages (D55); goals
   and rings are step 2. The rings carry a note at the bottom when burn is counted at less
   (or more) than 100%.
+- **A shareable Shortcut** (added 2026-12-09). New users get "Bitebook to Health" from an
+  iCloud link instead of building it: the key is a Text action set up as an Import Question,
+  so it's asked for on install and never shared. Settings then shows the key, the link and
+  the 11:45 PM automation step, and the build steps go. The user's earlier shared link holds
+  their live key, so make a new key when this ships.
 - **Search** (added 2026-11-07). A search icon in the header; every word must match, across
   each meal's newest description, its note and its voice transcripts, plus remembered
   foods by name (those listed first, with their saved values). Mockups:
