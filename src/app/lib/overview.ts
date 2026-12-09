@@ -21,6 +21,7 @@ export type Overview = {
   questions: { id: string; question: string; meal_id: string; taken_at: string; meal_type: string | null }[];
   latest: { text: string; suggestion: string | null; model: string; at: string } | null;
   auto_model: string | null;
+  burn_pct: { active: number; resting: number }; // how much of Health's burn counts (D55)
   chat_waiting: number;
   chat_open: number; // batches handed to a chat, waiting for the reply
 };
@@ -54,6 +55,12 @@ export function usualDay(o: Overview, today = new Date()) {
 // (resting alone is most of it, so one without the other would mislead).
 export const burned = (d: Pick<DayTotals, "active_kcal" | "resting_kcal">) =>
   d.active_kcal !== null && d.resting_kcal !== null ? d.active_kcal + d.resting_kcal : null;
+
+// "active counted at 80%, resting at 95%", or null when Health's numbers count in full (D55).
+export function pctNote(p: { active: number; resting: number }) {
+  if (p.active === 100 && p.resting === 100) return null;
+  return `active counted at ${p.active}%, resting at ${p.resting}%`;
+}
 
 // The last 7 days before today: the usual burn (days with one), and the average deficit
 // over those that are also fully analyzed (a half-analyzed day would overstate it).

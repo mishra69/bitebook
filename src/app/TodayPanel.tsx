@@ -1,5 +1,5 @@
 import { mealHref } from "./lib/router";
-import { burnWeek, localDate, usualDay, useOverview } from "./lib/overview";
+import { burnWeek, localDate, pctNote, usualDay, useOverview } from "./lib/overview";
 
 const n = (v: number) => Math.round(v).toLocaleString();
 
@@ -11,6 +11,7 @@ export function TodayPanel() {
   const today = o.days.find((d) => d.date === localDate());
   const usual = usualDay(o);
   const week = burnWeek(o);
+  const pct = pctNote(o.burn_pct);
   return (
     <>
       {o.questions.length > 0 && (
@@ -59,6 +60,7 @@ export function TodayPanel() {
             {week.avgDeficit !== null && `You usually burn ~${n(week.usualBurn)} kcal · `}
             from Apple Health, {week.burnDays} day{week.burnDays === 1 ? "" : "s"}
             {week.avgDeficit !== null && week.deficitDays < week.burnDays && ` · deficit over the ${week.deficitDays} fully analyzed`}
+            {pct && ` · ${pct}`}
           </p>
         </section>
       )}

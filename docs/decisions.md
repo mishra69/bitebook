@@ -807,3 +807,15 @@ temporary `/shortcut/burn` alias. The Settings guide now says to paste the word
 `Authorization`, to keep the key in one Text action at the top of the Shortcut, and to save
 the key in a password manager when it's shown (Bitebook stores only its fingerprint; showing
 it later was offered and declined).
+
+## D55 · 2026-12-09 · Counting only part of Health's burn
+
+Apple Health tends to overestimate what you burn (active energy most; resting is computed
+from age, height and weight). The user sets how much of each counts, as a whole percentage
+from 50 to 150 (Settings → Apple Health; both start at 100). `energy_days` keeps Health's
+numbers as sent; the percentages are applied when burn is read, so a change applies to
+every day, past ones included. Chosen over "from today on" because the factor corrects
+how the burn is measured, which was as wrong last month, and because nothing has been scored
+against a goal yet. If the bias itself changes (a new watch), dated factors can be added
+later without losing anything. Wherever burn is shown with a factor other than 100%, a
+note says so ("active counted at 80%, resting at 95%"); the goal rings will carry it too.

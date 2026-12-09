@@ -2,7 +2,8 @@ import { HANDLED } from "./handled";
 import { Hono } from "hono";
 import type { AppEnv } from "./index";
 import { ulid } from "../shared/ulid";
-import { parseDays } from "../shared/energy";
+import { parseDays, validPct } from "../shared/energy";
+import { burnPct } from "./overview";
 
 // Apple Health export (D34). A web app can't write to HealthKit, so an iOS Shortcut does:
 // it asks /shortcut/meals for the meals not yet sent, logs each as Health samples at the
@@ -46,7 +47,17 @@ appleHealth.get("/apple-health", async (c) => {
   const energy = await c.env.DB.prepare("SELECT COUNT(*) AS days, MAX(date) AS last_date, MAX(updated_at) AS updated_at FROM energy_days WHERE user_id = ?1")
     .bind(user.id)
     .first<{ days: number; last_date: string | null; updated_at: string | null }>();
-  return c.json({ key: key ?? null, last_run: last ?? null, sent: counts?.sent ?? 0, changed_after: counts?.changed_after ?? 0, waiting, energy });
+  const burn_pct = await burnPct(c.env.DB, user.id);
+  return c.json({ key: key ?? null, last_run: last ?? null, sent: counts?.sent ?? 0, changed_after: counts?.changed_after ?? 0, waiting, energy, burn_pct });
+});
+
+// PUT /api/apple-health/burn-pct {active, resting} — how much of Health's burn counts (D55),
+// whole percentages. Stored burn stays as Health sent it; every day is counted anew.
+appleHealth.put("/apple-health/burn-pct", async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { active?: unknown; resting?: unknown } | null;
+  if (!validPct(body?.active) || !validPct(body?.resting)) return c.json({ error: "pct" }, 400);
+  await c.env.DB.prepare("UPDATE users SET active_pct = ?2, resting_pct = ?3 WHERE id = ?1").bind(c.get("user").id, body.active, body.resting).run();
+  return c.json({ ok: true, burn_pct: { active: body.active, resting: body.resting } });
 });
 
 // POST /api/apple-health/key — a new key for the Shortcut, shown once. Replaces any old one.

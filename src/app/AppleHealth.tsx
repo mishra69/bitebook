@@ -8,6 +8,7 @@ type Status = {
   changed_after: number;
   waiting: number;
   energy: { days: number; last_date: string | null; updated_at: string | null } | null;
+  burn_pct: { active: number; resting: number };
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -71,6 +72,7 @@ export function AppleHealth() {
                 ? `Burn from Health: ${s.energy.days} day${s.energy.days === 1 ? "" : "s"}, latest ${s.energy.last_date}, received ${when(s.energy.updated_at!)}`
                 : "Burn from Health: not received yet."}
             </p>
+            {s.energy?.days ? <BurnPct pct={s.burn_pct} onSaved={load} /> : null}
             {!key && (
               <details class="burn-guide">
                 <summary>{s.energy?.days ? "How the Shortcut reads your burn" : "Add your burn to the Shortcut (new)"}</summary>
@@ -92,6 +94,37 @@ export function AppleHealth() {
         {key && <Guide url={url} keyValue={key} />}
       </div>
     </>
+  );
+}
+
+// How much of Health's burn counts (D55). Health tends to overestimate, active energy most;
+// the percentages apply to every day, past ones too, since the raw numbers are kept.
+function BurnPct({ pct, onSaved }: { pct: { active: number; resting: number }; onSaved: () => void }) {
+  const [active, setActive] = useState(String(pct.active));
+  const [resting, setResting] = useState(String(pct.resting));
+  const changed = active !== String(pct.active) || resting !== String(pct.resting);
+  const save = async () => {
+    const body = { active: Number(active), resting: Number(resting) };
+    const res = await fetch("/api/apple-health/burn-pct", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    if (res?.status === 400) return showToast({ text: "Use whole numbers from 50 to 150." });
+    if (!res?.ok) return showToast({ text: "Couldn't save. Are you online?" });
+    showToast({ text: "Saved. Every day's burn is counted this way now." });
+    onSaved();
+  };
+  return (
+    <div class="burn-pct">
+      <p class="muted small">
+        Health often overestimates what you burn, active energy most. Count only part of it; this applies to every day, past
+        ones too.
+      </p>
+      <label>
+        Count active energy at <input type="number" inputMode="numeric" min={50} max={150} step={1} value={active} onInput={(e) => setActive(e.currentTarget.value)} /> %
+      </label>
+      <label>
+        Count resting energy at <input type="number" inputMode="numeric" min={50} max={150} step={1} value={resting} onInput={(e) => setResting(e.currentTarget.value)} /> %
+      </label>
+      {changed && <button class="button secondary" onClick={save}>Save</button>}
+    </div>
   );
 }
 

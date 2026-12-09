@@ -1,4 +1,5 @@
 import { HANDLED } from "./handled";
+import { counted } from "../shared/energy";
 import { Hono } from "hono";
 import type { AppEnv } from "./index";
 
@@ -18,7 +19,8 @@ export type DayTotals = {
   fat_g: number;
   fiber_g: number;
   fiber_meals: number; // analyzed meals with a fiber estimate (prompt/7 on)
-  // The day's burn from Apple Health (D52), null until the Shortcut has sent it.
+  // The day's burn from Apple Health (D52), null until the Shortcut has sent it, counted at
+  // the user's percentages (D55).
   active_kcal: number | null;
   resting_kcal: number | null;
 };
@@ -59,16 +61,23 @@ async function dayTotals(db: D1Database, userId: string, where: string, ...args:
   }
   if (byDate.size) {
     const dates = [...byDate.keys()].sort();
+    const pct = await burnPct(db, userId);
     const { results: burn } = await db
       .prepare("SELECT date, active_kcal, resting_kcal FROM energy_days WHERE user_id = ?1 AND date BETWEEN ?2 AND ?3")
       .bind(userId, dates[0], dates[dates.length - 1])
       .all<{ date: string; active_kcal: number | null; resting_kcal: number | null }>();
     for (const b of burn) {
       const d = byDate.get(b.date);
-      if (d) Object.assign(d, { active_kcal: b.active_kcal, resting_kcal: b.resting_kcal });
+      if (d) Object.assign(d, { active_kcal: counted(b.active_kcal, pct.active), resting_kcal: counted(b.resting_kcal, pct.resting) });
     }
   }
   return byDate;
+}
+
+// How much of Health's burn the user counts (D55), as whole percentages.
+export async function burnPct(db: D1Database, userId: string) {
+  const r = await db.prepare("SELECT active_pct, resting_pct FROM users WHERE id = ?1").bind(userId).first<{ active_pct: number; resting_pct: number }>();
+  return { active: r?.active_pct ?? 100, resting: r?.resting_pct ?? 100 };
 }
 
 const isDate = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -116,7 +125,9 @@ overview.get("/overview", async (c) => {
     )
       .bind(user.id)
       .first<{ summary: string; reply_model: string; imported_at: string; channel: string }>(),
-    c.env.DB.prepare("SELECT api_model FROM users WHERE id = ?1").bind(user.id).first<{ api_model: string | null }>(),
+    c.env.DB.prepare("SELECT api_model, active_pct, resting_pct FROM users WHERE id = ?1")
+      .bind(user.id)
+      .first<{ api_model: string | null; active_pct: number; resting_pct: number }>(),
     // Same rule as the Analyze screen's list: not analyzed, not in an open batch, not queued.
     c.env.DB.prepare(
       `SELECT COUNT(*) AS n FROM meals m WHERE m.user_id = ?1 AND m.deleted_at IS NULL
@@ -135,6 +146,7 @@ overview.get("/overview", async (c) => {
     questions: questions.results,
     latest: latest ? { ...(JSON.parse(latest.summary) as { text: string; suggestion: string | null }), model: latest.reply_model, at: latest.imported_at } : null,
     auto_model: settings?.api_model ?? null,
+    burn_pct: { active: settings?.active_pct ?? 100, resting: settings?.resting_pct ?? 100 },
     chat_waiting: chatWaiting?.n ?? 0,
     chat_open: chatOpen?.n ?? 0,
   });

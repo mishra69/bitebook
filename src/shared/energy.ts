@@ -27,3 +27,10 @@ export function parseDays(input: unknown): DayKcal {
   }
   return out;
 }
+
+// How much of Health's burn counts (D55): a whole percentage per energy type, set by the
+// user. Applied when burn is read, never when it's stored, so a change reaches every day.
+export const PCT_MIN = 50;
+export const PCT_MAX = 150;
+export const validPct = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= PCT_MIN && (v as number) <= PCT_MAX;
+export const counted = (kcal: number | null, pct: number) => (kcal === null ? null : (kcal * pct) / 100);

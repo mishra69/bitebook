@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDays } from "../../src/shared/energy";
+import { counted, parseDays, validPct } from "../../src/shared/energy";
 
 describe("reading the burn the Shortcut sends (D52)", () => {
   it("reads one '<date>=<kcal>' line per day, taking the date's first ten characters", () => {
@@ -16,5 +16,16 @@ describe("reading the burn the Shortcut sends (D52)", () => {
   it("gives nothing for anything else", () => {
     expect(parseDays(undefined).size).toBe(0);
     expect(parseDays(42).size).toBe(0);
+  });
+});
+
+describe("how much of Health's burn counts (D55)", () => {
+  it("takes whole percentages from 50 to 150", () => {
+    expect([50, 80, 100, 150].every(validPct)).toBe(true);
+    expect([49, 151, 80.5, "80", null].some(validPct)).toBe(false);
+  });
+  it("counts a day's burn at its percentage, and leaves a missing one missing", () => {
+    expect(counted(1000, 80)).toBe(800);
+    expect(counted(null, 80)).toBeNull();
   });
 });

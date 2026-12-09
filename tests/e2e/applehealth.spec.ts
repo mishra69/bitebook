@@ -97,6 +97,24 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   const row = page.locator("li.day").filter({ hasText: "Burned 2,400" });
   await expect(row.locator(".day-burn")).toContainText(/Burned 2,400 · (deficit|surplus) (≤ )?[\d,]+/);
   await expect(page.locator(".week-burn")).toContainText(/Last 7 days: average (deficit|surplus) ~[\d,]+ kcal a day|Usual burn: ~[\d,]+ kcal a day/);
+  await expect(page.locator(".week-burn")).not.toContainText("counted at");
+
+  // Counting only part of Health's burn (D55): set in Settings, applied to past days too,
+  // while the stored numbers stay as Health sent them.
+  expect((await request.put("/api/apple-health/burn-pct", { data: { active: 40, resting: 90 } })).status()).toBe(400);
+  await page.goto("/#/settings");
+  const pct = page.locator(".burn-pct");
+  await pct.getByLabel("Count active energy at").fill("80");
+  await pct.getByLabel("Count resting energy at").fill("90");
+  await pct.getByRole("button", { name: "Save" }).click();
+  await expect(pct.getByRole("button", { name: "Save" })).toHaveCount(0);
+  const after = (await (await request.get(`/api/days?before=${day(1)}&limit=5`)).json()).days.find((d: { date: string }) => d.date === day(2));
+  expect(after).toMatchObject({ active_kcal: 560, resting_kcal: 1530 });
+  expect(sql(`SELECT active_kcal FROM energy_days WHERE user_id = 'dev-user' AND date = '${day(2)}'`)[0].active_kcal).toBe(700);
+  await openApp(page);
+  await expect(page.locator("li.day").filter({ hasText: "Burned 2,090" })).toHaveCount(1);
+  await expect(page.locator(".week-burn")).toContainText("active counted at 80%, resting at 90%");
+  await request.put("/api/apple-health/burn-pct", { data: { active: 100, resting: 100 } });
 });
 
 test("a meal re-estimated after it was sent is counted, and a revoked key stops working", async ({ request }) => {
