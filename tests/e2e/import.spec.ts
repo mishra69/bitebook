@@ -36,7 +36,26 @@ test("a pasted reply becomes analyses on the meals, and the batch's summary is s
   const pasted = "**A · Sat dinner** {curry night}\n~400 kcal\n\n```json\n" + JSON.stringify(replyFor(batchId, (r) => (r.meals[0].fiber_g = 7)), null, 2) + "\n```\nHope that helps!";
   await card.locator("textarea").fill(pasted);
   await card.getByPlaceholder(/Claude/).fill("Claude Opus (Claude app)");
+  // A slow reload after the import: the button stays "Importing…" until the batch is gone,
+  // never "Import reply" again for a batch that's already in.
+  // (Held in the page: the service worker answers before page.route would see it.)
+  await page.evaluate(() => {
+    const w = window as unknown as { __release: () => void; fetch: typeof fetch };
+    const real = w.fetch.bind(window);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    w.__release = release;
+    w.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/batches?status=open")) await held;
+      return real(input, init);
+    }) as typeof fetch;
+  });
   await card.getByRole("button", { name: "Import reply" }).click();
+  await expect(card.getByRole("button", { name: "Importing…" })).toBeDisabled();
+  await page.waitForTimeout(1500);
+  await expect(card.getByRole("button", { name: "Importing…" })).toBeDisabled();
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { __release: () => void }).__release());
   await expect(page.locator(".toast")).toContainText("Imported: 2 meals analyzed");
   await expect(page.locator(".batch")).toHaveCount(0);
   await expect(page.locator(".summary")).toContainText("solid start to the log");

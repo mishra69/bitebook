@@ -194,7 +194,7 @@ const lastModel = () => {
 };
 
 // Step 3: paste the reply back. The server validates it all-or-nothing and says what's wrong.
-function ImportBox({ batchId, onImported }: { batchId: string; onImported: () => void }) {
+function ImportBox({ batchId, onImported }: { batchId: string; onImported: () => Promise<void> }) {
   const [text, setText] = useState("");
   const [model, setModel] = useState(lastModel);
   const [fromReply, setFromReply] = useState(false); // the model box was filled from the reply
@@ -220,13 +220,18 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
   const submit = async () => {
     setBusy(true);
     setErrors([]);
+    (document.activeElement as HTMLElement | null)?.blur(); // put the keyboard away now, not after the import
+    const started = Date.now();
     const res = await fetch(`/api/batches/${batchId}/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ reply: text, model }),
     }).catch(() => null);
-    setBusy(false);
-    if (!res) return setErrors(["Couldn't reach the server. Are you online?"]);
+    const fail = (errors: string[]) => {
+      setBusy(false);
+      setErrors(errors);
+    };
+    if (!res) return fail(["Couldn't reach the server. Are you online?"]);
     const data = (await res.json().catch(() => ({}))) as {
       errors?: string[];
       analyzed?: number;
@@ -234,7 +239,8 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
       remembered?: { action: string; code: string; name: string }[];
       asked?: unknown[];
     };
-    if (!res.ok) return setErrors(data.errors ?? [`Import failed (${res.status}).`]);
+    diag("batch_import", { ms: Date.now() - started, status: res.status });
+    if (!res.ok) return fail(data.errors ?? [`Import failed (${res.status}).`]);
     try {
       localStorage.setItem(MODEL_KEY, model.trim());
     } catch {
@@ -244,9 +250,13 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
     if (data.skipped?.length) parts.push(`${data.skipped.length} skipped (they stay ready to analyze)`);
     if (data.asked?.length) parts.push(`${data.asked.length} question${data.asked.length === 1 ? "" : "s"} remembered`);
     if (data.remembered?.length) parts.push(`memory: ${data.remembered.map((r) => `${r.action} ${r.code} ${r.name}`).join(", ")}`);
+    // "Importing…" until the batch has left the screen, not just until the server has it
+    // (the same fix as "Creating…"): the button never comes back for a batch already in.
+    const shown = Date.now();
+    await onImported();
+    diag("batch_import_shown", { ms: Date.now() - shown });
     showToast({ text: `Imported: ${parts.join("; ")}.` }, 10_000);
     mealsChanged();
-    onImported();
   };
 
   return (
@@ -289,7 +299,7 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
   );
 }
 
-function BatchCard({ batch, onAbandon, onImported }: { batch: BatchView; onAbandon: () => void; onImported: () => void }) {
+function BatchCard({ batch, onAbandon, onImported }: { batch: BatchView; onAbandon: () => void; onImported: () => Promise<void> }) {
   const [files, setFiles] = useState<File[] | null>(null);
   const [copied, setCopied] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
