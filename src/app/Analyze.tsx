@@ -39,7 +39,7 @@ export function Analyze() {
       const [p, b, done] = await Promise.all([
         fetch("/api/batches/pending-meals").then((r) => (r.ok ? r.json() : Promise.reject())),
         fetch("/api/batches?status=open").then((r) => (r.ok ? r.json() : Promise.reject())),
-        fetch("/api/batches?status=imported").then((r) => (r.ok ? r.json() : Promise.reject())),
+        fetch("/api/batches?status=imported&limit=1").then((r) => (r.ok ? r.json() : Promise.reject())),
       ]);
       setLast((done as { batches: BatchView[] }).batches[0] ?? null);
       const meals = (p as { meals: Meal[]; max_photos: number }).meals;
@@ -92,7 +92,9 @@ export function Analyze() {
       return;
     }
     // "Creating…" until the batch is on screen, not just until the server has it.
+    const shown = Date.now();
     await load();
+    diag("batch_create_shown", { ms: Date.now() - shown });
     setBusy(false);
   };
 

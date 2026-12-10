@@ -199,6 +199,8 @@ test("the reply's own model name fills the Model box, and both it and the confir
   await expect(page.locator(".toast")).toContainText("Imported: 2 meals analyzed");
 
   const done = (await (await request.get("/api/batches?status=imported")).json()).batches.find((x: { id: string }) => x.id === batchId);
+  // Analyze asks only for the last one: each batch costs queries and carries its prompt.
+  expect((await (await request.get("/api/batches?status=imported&limit=1")).json()).batches).toHaveLength(1);
   expect(done.reply_model).toBe("Claude Opus 5.5 (Claude app)");
   expect(done.reply_model_reported).toBe("claude-opus-5-5");
   const meal = (await (await request.get(`/api/meals/${a}`)).json()).meal;

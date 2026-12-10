@@ -129,12 +129,15 @@ export async function buildBatch(
   return id;
 }
 
-// GET /api/batches?status=open — open batches, ready to hand over (again) or import.
+// GET /api/batches?status=open&limit=50 — open batches, ready to hand over (again) or
+// import; or the newest imported ones. Each batch costs a few queries and carries its whole
+// prompt, so ask only for as many as are shown (Analyze shows the last one).
 batches.get("/batches", async (c) => {
   const user = c.get("user");
   const status = c.req.query("status") ?? "open";
   if (!["open", "imported", "abandoned"].includes(status)) return c.json({ error: "bad_request" }, 400);
-  return c.json({ batches: await viewBatches(c.env.DB, user.id, "status = ?2 AND channel = 'chat'", status) });
+  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 50) || 50, 1), 50);
+  return c.json({ batches: await viewBatches(c.env.DB, user.id, "status = ?2 AND channel = 'chat'", status, limit) });
 });
 
 // POST /api/batches/:id/import {reply, model} — the pasted reply, validated all-or-nothing
@@ -282,13 +285,13 @@ batches.post("/batches/:id/abandon", async (c) => {
   return res.meta.changes ? c.json({ ok: true }) : c.json({ error: "not_found" }, 404);
 });
 
-async function viewBatches(db: D1Database, userId: string, where: string, arg: string): Promise<BatchView[]> {
+async function viewBatches(db: D1Database, userId: string, where: string, arg: string, limit = 50): Promise<BatchView[]> {
   const { results } = await db
     .prepare(
       `SELECT id, created_at, status, prompt_text, key_map, reply_model, reply_model_reported, imported_at, summary FROM batches
-       WHERE user_id = ?1 AND ${where} ORDER BY created_at DESC LIMIT 50`,
+       WHERE user_id = ?1 AND ${where} ORDER BY created_at DESC LIMIT ?3`,
     )
-    .bind(userId, arg)
+    .bind(userId, arg, limit)
     .all<{
       id: string;
       created_at: string;
