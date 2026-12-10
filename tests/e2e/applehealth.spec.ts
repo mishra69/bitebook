@@ -137,6 +137,14 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   await expect(detail).toContainText(/Deficit[\s\S]*of 1,500 kcal/);
   await expect(detail).toContainText("Burned 2,090");
   await expect(cal).toContainText("Goals: 1,500 kcal deficit, 20 g protein, 5 g fiber");
+  // Trends → Deficit (D57): burned − eaten as bars, by day, 7 days or month.
+  const scored = (await (await request.get("/api/deficit?days=10")).json()).days;
+  expect(scored.find((d: { date: string }) => d.date === day(2))).toMatchObject({ burned: 2090 });
+  await page.getByRole("radio", { name: "Deficit" }).click();
+  const view = page.locator(".deficit-view");
+  await expect(view.locator(".readout")).toContainText(/Net (deficit|surplus) [\d,]+ kcal/);
+  await view.getByRole("radio", { name: "Year" }).click();
+  await expect(view.locator(".deficit-chart text").filter({ hasText: /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/ })).toHaveCount(12);
   await request.put("/api/goals", { data: { deficit_kcal: 500, protein_g: 130, fiber_g: 30 } });
   await request.put("/api/apple-health/burn-pct", { data: { active: 100, resting: 100 } });
 });

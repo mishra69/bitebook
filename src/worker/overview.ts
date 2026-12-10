@@ -164,3 +164,18 @@ overview.put("/goals", async (c) => {
     .run();
   return c.json({ ok: true, goals: { deficit_kcal: body.deficit_kcal, protein_g: body.protein_g, fiber_g: body.fiber_g } });
 });
+
+// GET /api/deficit?days=400 — each finished, scored day's burn and intake (D57): every meal
+// analyzed and both halves of the burn in, counted at the user's percentages (D55). The
+// deficit chart sums these by day, week and month.
+overview.get("/deficit", async (c) => {
+  const user = c.get("user");
+  const days = Math.min(Math.max(Number(c.req.query("days") ?? 400) || 400, 1), 400);
+  const since = Date.now() - (days + 1) * 86_400_000;
+  const byDate = await dayTotals(c.env.DB, user.id, "m.taken_ms >= ?2", since);
+  const out = [...byDate.values()]
+    .filter((d) => d.meals > 0 && d.analyzed === d.meals && d.active_kcal !== null && d.resting_kcal !== null)
+    .map((d) => ({ date: d.date, burned: Math.round(d.active_kcal! + d.resting_kcal!), ate: Math.round(d.kcal) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  return c.json({ days: out });
+});

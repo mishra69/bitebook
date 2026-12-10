@@ -11,6 +11,7 @@
   --ring-deficit: #d9452f;
   --ring-protein: #2a78d6;
   --ring-fiber: #3f8a1f;
+  --deficit-bar: #d9452f; /* deficit chart: deficit up, surplus (--series-1) down; validated pair */
   color-scheme: light dark;
   /* Install prompt (pwa-install.js) theming crosses its shadow boundary via these. */
   --pwa-accent: var(--fg);
@@ -30,6 +31,7 @@
     --ring-deficit: #ff6f5e;
     --ring-protein: #5aa7ff;
     --ring-fiber: #a6e37f;
+    --deficit-bar: #ea5a48;
   }
 }
 * { box-sizing: border-box; }
@@ -262,6 +264,10 @@ ul { margin: 0; padding-left: 1.2rem; }
 .chart .grid { stroke: var(--grid); stroke-width: 1; }
 .chart .avg { stroke: var(--muted); stroke-width: 1; }
 .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.chart .bar.deficit { fill: var(--deficit-bar); }
+.chart .bar.surplus { fill: var(--series-1); }
+.chart .zero { stroke: var(--muted); stroke-width: 1; }
+.deficit-view { display: grid; gap: 0.4rem; }
 .chart .focus-band { fill: var(--fg); fill-opacity: 0.06; }
 .readout { margin: 0.25rem 0 0.5rem; }
 .readout strong { font-size: 1.15rem; }

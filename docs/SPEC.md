@@ -334,6 +334,8 @@ Still to check, then delete this section:
 - **Rings (D56):** Meals → the "Last 7 days" row under Today: today dashed, days with
   unanalyzed meals empty. Trends → Rings: does the month fit, and does tapping a day show its
   numbers? Settings → Goals: change one; do past days re-score?
+- **Deficit chart (D57):** Trends → Deficit → Week, 4 weeks, Year. Drag across: do the
+  bars and their "n/7 days" match the rings calendar?
 - **Burn percentages (D55):** Settings → Apple Health → set active and resting, Save. Do the
   day rows and the 7-day card change, past days too, with "active counted at …" on the card?
 - **Several voice notes (D46):** record one, tap "Add another voice note", record again,
@@ -411,11 +413,11 @@ running total, chat-waiting card, the last 7 days and today in rings (D56), toda
 then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
-initial) opens Trends (a month of rings, tap a day; daily charts; latest comment), Memory and Settings (goals among them), each with
+initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 days or month; daily charts; latest comment), Memory and Settings (goals among them), each with
 "← Meals"; tapping "Bitebook" also goes home. Other screens: Meal detail (analyses,
 questions, corrections) and Analyze (the chat handoff, reached from Meals and Trends).
 Signed out, the screen is just the icon, the name and the Google button, centered.
-See D29, D30, D37, D39, D41, D56. Ideas for later: storage usage in Settings, daily targets for
+See D29, D30, D37, D39, D41, D56, D57. Ideas for later: storage usage in Settings, daily targets for
 the running total.
 
 ## 11. Build order

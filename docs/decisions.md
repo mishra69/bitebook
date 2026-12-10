@@ -839,3 +839,15 @@ Mockups: https://claude.ai/artifact/YLXeFuFALKA5TVkgRqpQDa (D, F).
 
 Raised, for later: since today can't be steered by its own ring, a weekly goal that lets
 the rest of the week make up for a day.
+
+## D57 · 2026-12-10 · A deficit chart: week, 4 weeks, year
+
+Trends gets a third view, Deficit: burned − eaten as bars from a zero line, up for a deficit
+(red, the deficit ring's hue) and down for a surplus (blue), a pair checked for colour
+blindness in light and dark. Week: one bar per day for the 7 days before today. 4 weeks:
+four 7-day sums ending yesterday. Year: twelve months, this one through yesterday. Each bar
+adds up its scored days only (finished, every meal analyzed, both halves of the burn in,
+counted per D55); its tooltip says how many of its days were scored and the average per
+day, and the headline gives the range's net and per-day average. Today is never in it.
+Sums rather than averages, as asked: "was I net deficit that week". Served by
+`GET /api/deficit` (up to 400 days).
