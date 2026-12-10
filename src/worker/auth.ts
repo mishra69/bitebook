@@ -4,6 +4,7 @@ import { jwtVerify, SignJWT } from "jose";
 import type { AppEnv } from "./index";
 import { ulid } from "../shared/ulid";
 import { GOOGLE, verifyIdToken } from "./lib/oidc.js";
+import { noteSignIn, type Outcome } from "./signins";
 
 // Google sign-in with the ID-token flow (Google Identity Services): the page gets a
 // signed ID token from Google and POSTs it here; we verify it with oidc.js and issue
@@ -69,7 +70,20 @@ auth.post("/google", async (c) => {
   }
   if (claims.email_verified !== true || typeof claims.email !== "string") return c.json({ error: "sign_in_failed" }, 401);
   const email = claims.email.toLowerCase();
-  if (!allowed(c.env, email)) return c.json({ error: "not_allowed" }, 403);
+  // The operator hears about refusals and first sign-ins (D58), after the reply is sent.
+  const tell = (outcome: Outcome) => {
+    const job = noteSignIn(c.env, email, outcome).catch((e) => console.error("noteSignIn", e));
+    try {
+      c.executionCtx.waitUntil(job);
+    } catch {
+      /* no execution context (tests): the promise still runs */
+    }
+  };
+  if (!allowed(c.env, email)) {
+    tell("refused");
+    return c.json({ error: "not_allowed" }, 403);
+  }
+  const known = await c.env.DB.prepare("SELECT 1 FROM users WHERE google_sub = ?1").bind(claims.sub).first();
 
   const now = new Date().toISOString();
   // The profile photo, for the avatar (D41): Google's own https URL, or none.
@@ -82,6 +96,7 @@ auth.post("/google", async (c) => {
     .bind(ulid(), claims.sub, email, now, picture)
     .first<{ id: string }>();
   if (!user) return c.json({ error: "sign_in_failed" }, 500);
+  if (!known) tell("first");
 
   const session = await new SignJWT({ email })
     .setProtectedHeader({ alg: "HS256" })

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 
 // Hash routes, so the service worker's single cached shell serves every screen offline.
-export type Route = { name: "meals"; missed?: boolean } | { name: "analyze" } | { name: "trends" } | { name: "memory" } | { name: "settings" } | { name: "meal"; id: string };
+export type Route = { name: "meals"; missed?: boolean } | { name: "analyze" } | { name: "trends" } | { name: "memory" } | { name: "settings" } | { name: "admin" } | { name: "meal"; id: string };
 
 export function parseRoute(hash: string): Route {
   const m = hash.match(/^#\/meal\/([0-9A-HJKMNP-TV-Z]{26})$/);
@@ -11,6 +11,7 @@ export function parseRoute(hash: string): Route {
   if (hash === "#/trends") return { name: "trends" };
   if (hash === "#/memory") return { name: "memory" };
   if (hash === "#/settings") return { name: "settings" };
+  if (hash === "#/admin") return { name: "admin" }; // the operator's page (D58), linked from nowhere
   // Anything else, including #/timeline from before Today and Timeline were one tab (D37).
   return { name: "meals" };
 }

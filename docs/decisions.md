@@ -851,3 +851,22 @@ counted per D55); its tooltip says how many of its days were scored and the aver
 day, and the headline gives the range's net and per-day average. Today is never in it.
 Sums rather than averages, as asked: "was I net deficit that week". Served by
 `GET /api/deficit` (up to 400 days).
+
+## D58 · 2026-12-10 · The operator hears about sign-ins, and has a page
+
+The operator is the first email in `ALLOWED_EMAILS`. When Google verifies an email the allow
+list refuses, or an allowed user signs in for the first time, the attempt goes in
+`sign_in_attempts` and the operator gets a Web Push (the reminders' channel, D25; email
+needs a domain or a mail API, so not now). A refused email pushes at most once a day,
+so retries don't flood the phone; every attempt is still logged. The push is sent after
+the sign-in reply, so it never slows a sign-in.
+
+`sign_in_attempts` has no `user_id`: a refused email has no user, and the rows belong to the
+operator, the one exception to the ownership rule besides `users`. Kept 90 days.
+
+`#/admin`, linked from nowhere and refused by the server for anyone but the operator, shows:
+emails waiting for approval (refused, not on the list), every user with their status, their
+automatic analysis cost (batches.cost_usd, last 30 days and all time; chat batches cost the
+operator nothing; voice transcription isn't counted per user), meals and last activity, and
+the last 50 attempts, so a missed push is never lost. Approving is still editing
+`ALLOWED_EMAILS` and deploying; an Approve button would move the list into D1.

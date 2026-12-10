@@ -351,3 +351,12 @@ ul { margin: 0; padding-left: 1.2rem; }
 
 /* Long addresses and keys break anywhere rather than push the screen sideways on a phone. */
 code, .mono { overflow-wrap: anywhere; }
+
+/* The operator's page (D58). */
+.admin { display: grid; gap: 0.5rem; }
+.admin p { margin: 0.15rem 0; }
+.admin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.admin-list li { display: grid; gap: 0.1rem; overflow-wrap: anywhere; }
+.admin-user strong { overflow-wrap: anywhere; }
+.tag { font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--grid); }
+.tag.removed { color: var(--bad); }

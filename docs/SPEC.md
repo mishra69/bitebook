@@ -151,10 +151,11 @@ rows and files for good.
 > `voice_notes` rebuilt with its own id and a position, up to five per meal (0018, D46);
 > `meals.reanalyze_at`, "Analyze again" after a skip (0019, D51); `energy_days`, each day's
 > burn from Apple Health (0020, D52); `users.active_pct` and `resting_pct`, how much of it
-> counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56).
+> counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56);
+> `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
-**Ownership rule:** every table except `users` has `user_id TEXT NOT NULL REFERENCES
+**Ownership rule:** every table except `users` and `sign_in_attempts` (the operator's, D58) has `user_id TEXT NOT NULL REFERENCES
 users(id)`, and every query filters on the signed-in user's id. That includes child
 tables like `photos`, even though their parent `meal_id` already implies the owner.
 Putting `user_id` directly on every table makes a forgotten join show up as an empty
@@ -334,6 +335,9 @@ Still to check, then delete this section:
 - **Rings (D56):** Meals → the "Last 7 days" row under Today: today dashed, days with
   unanalyzed meals empty. Trends → Rings: does the month fit, and does tapping a day show its
   numbers? Settings → Goals: change one; do past days re-score?
+- **Sign-in pushes (D58):** sign in with a Google account not on the list (e.g. in a
+  private window). Does the refusal push arrive, and does it open `#/admin` with the email
+  under "Waiting for approval"?
 - **Deficit chart (D57):** Trends → Deficit → Week, 4 weeks, Year. Drag across: do the
   bars and their "n/7 days" match the rings calendar?
 - **Burn percentages (D55):** Settings → Apple Health → set active and resting, Save. Do the
@@ -417,7 +421,7 @@ initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 da
 "← Meals"; tapping "Bitebook" also goes home. Other screens: Meal detail (analyses,
 questions, corrections) and Analyze (the chat handoff, reached from Meals and Trends).
 Signed out, the screen is just the icon, the name and the Google button, centered.
-See D29, D30, D37, D39, D41, D56, D57. Ideas for later: storage usage in Settings, daily targets for
+See D29, D30, D37, D39, D41, D56, D57. The operator's page, `#/admin`, is linked from nowhere (D58). Ideas for later: storage usage in Settings, daily targets for
 the running total.
 
 ## 11. Build order

@@ -13,6 +13,7 @@ import { EarlierDays } from "./EarlierDays";
 import { ToastHost } from "./Toast";
 import { startSync } from "./lib/outbox";
 import { refreshReminders } from "./lib/reminders";
+import { Admin } from "./Admin";
 import { parseRoute, useRoute } from "./lib/router";
 import { liveVersion, versionLabel } from "./version";
 
@@ -128,6 +129,7 @@ export function App() {
           {route.name === "analyze" && <Analyze />}
           {route.name === "memory" && <Memory />}
           {route.name === "settings" && <Settings email={user.email} onSignOut={signOut} />}
+          {route.name === "admin" && <Admin />}
           {route.name === "meal" && <MealDetail id={route.id} />}
         </>
       )}
@@ -140,7 +142,7 @@ export function App() {
 // The screens behind the avatar (D37, D41): Meals is the app; these are visited now and then.
 // Apple Health draws the long-term charts for most people; Trends stays for those without
 // the Shortcut.
-const MENU_ROUTES: string[] = ["trends", "memory", "settings"];
+const MENU_ROUTES: string[] = ["trends", "memory", "settings", "admin"];
 
 function AccountMenu({ email, picture, active }: { email: string; picture: string | null; active: boolean }) {
   const [open, setOpen] = useState(false);

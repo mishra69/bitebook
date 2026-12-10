@@ -11,6 +11,7 @@ import { wakeAll } from "./clock";
 import { analysis, images } from "./analyze";
 import { overview } from "./overview";
 import { appleHealth, shortcut } from "./applehealth";
+import { admin } from "./signins";
 
 export type AppEnv = {
   Bindings: Env & { AUTH_DISABLED?: string; SESSION_SECRET?: string };
@@ -44,6 +45,7 @@ api.route("/", push);
 api.route("/", analysis);
 api.route("/", overview);
 api.route("/", appleHealth);
+api.route("/", admin);
 
 const app = new Hono<AppEnv>();
 app.route("/api", api);
