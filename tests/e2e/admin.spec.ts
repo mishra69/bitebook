@@ -28,5 +28,27 @@ test("the operator's page shows users, who's waiting for approval, and recent at
   // Linked from nowhere: the avatar menu doesn't offer it.
   await page.getByRole("button", { name: "Account" }).click();
   await expect(page.getByRole("menuitem", { name: /admin/i })).toHaveCount(0);
-  sql("DELETE FROM sign_in_attempts; DELETE FROM batches WHERE id = 'ADMIN-B1'");
+
+  // Approving (D59): the refused email leaves "Waiting" and is allowed; one added by hand too;
+  // a dismissed one just disappears; emails in ALLOWED_EMAILS can't be changed here.
+  await page.keyboard.press("Escape");
+  await admin.getByRole("button", { name: "Approve" }).click();
+  await expect(page.locator(".toast")).toContainText("stranger@example.com can sign in now.");
+  const allowedCard = admin.locator(".card", { hasText: "Allowed, not signed in yet" });
+  await expect(allowedCard.locator("li", { hasText: "stranger@example.com" })).toContainText("Take back");
+  await admin.getByLabel("Let someone in before they try").fill("Pal@Example.com");
+  await admin.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(allowedCard.locator("li", { hasText: "pal@example.com" })).toHaveCount(1);
+  await allowedCard.locator("li", { hasText: "pal@example.com" }).getByRole("button", { name: "Take back" }).click();
+  await expect(allowedCard.locator("li", { hasText: "pal@example.com" })).toHaveCount(0);
+  const after = await (await request.get("/api/admin")).json();
+  expect(after.waiting).toEqual([]);
+  const configured = after.invited.find((i: { in_config: boolean }) => i.in_config)?.email;
+  if (configured) expect((await request.post("/api/admin/access", { data: { email: configured, status: "removed" } })).status()).toBe(409);
+  expect((await request.post("/api/admin/access", { data: { email: "not an email", status: "allowed" } })).status()).toBe(400);
+  sql("INSERT INTO sign_in_attempts (id, email, outcome, at, notified) VALUES ('S4', 'spam@example.com', 'refused', datetime('now'), 1)");
+  await expect.poll(async () => (await (await request.get("/api/admin")).json()).waiting.length).toBe(1);
+  await request.post("/api/admin/access", { data: { email: "spam@example.com", status: "dismissed" } });
+  expect((await (await request.get("/api/admin")).json()).waiting).toEqual([]);
+  sql("DELETE FROM sign_in_attempts; DELETE FROM access; DELETE FROM batches WHERE id = 'ADMIN-B1'");
 });

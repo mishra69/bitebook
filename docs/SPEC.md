@@ -152,10 +152,11 @@ rows and files for good.
 > `meals.reanalyze_at`, "Analyze again" after a skip (0019, D51); `energy_days`, each day's
 > burn from Apple Health (0020, D52); `users.active_pct` and `resting_pct`, how much of it
 > counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56);
-> `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58).
+> `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58); `access`,
+> emails approved on the operator's page (0024, D59).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
-**Ownership rule:** every table except `users` and `sign_in_attempts` (the operator's, D58) has `user_id TEXT NOT NULL REFERENCES
+**Ownership rule:** every table except `users`, `sign_in_attempts` and `access` (the operator's, D58, D59) has `user_id TEXT NOT NULL REFERENCES
 users(id)`, and every query filters on the signed-in user's id. That includes child
 tables like `photos`, even though their parent `meal_id` already implies the owner.
 Putting `user_id` directly on every table makes a forgotten join show up as an empty
@@ -392,7 +393,7 @@ Run it yearly, or whenever R2 approaches ~8 GB. The app shows the R2 usage on a 
   The page gets a signed ID token from Google, and the Worker verifies it with the
   skill's `oidc.js` (signature, `aud`, `iss`, `exp`). No client secret is involved. On
   first sign-in it creates a `users` row keyed on `sub`, then it issues its own 90-day
-  session cookie (signed with `SESSION_SECRET`) that carries the user id. Only emails in `ALLOWED_EMAILS` can sign in, and removing
+  session cookie (signed with `SESSION_SECRET`) that carries the user id. Only emails in `ALLOWED_EMAILS`, or approved on `#/admin` (D59), can sign in, and removing
   one revokes that user's sessions. Until it is configured, the API refuses every request.
 - **Free-tier fit:** a few uploads a day is far below the R2 operation and Worker request limits.
   Storage is the only thing that grows, and roll-off controls it.

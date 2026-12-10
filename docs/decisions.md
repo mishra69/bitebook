@@ -870,3 +870,15 @@ automatic analysis cost (batches.cost_usd, last 30 days and all time; chat batch
 operator nothing; voice transcription isn't counted per user), meals and last activity, and
 the last 50 attempts, so a missed push is never lost. Approving is still editing
 `ALLOWED_EMAILS` and deploying; an Approve button would move the list into D1.
+
+## D59 · 2026-12-10 · The allow list moves to the admin page
+
+Supersedes D58's "approving is editing ALLOWED_EMAILS". The `access` table holds emails the
+operator approved, removed or dismissed on `#/admin`: Approve on a refused email, Add for
+someone who hasn't tried yet, Remove access (or Take back) for an approved one, Dismiss to
+hide a refusal. Sign-in and every request check ALLOWED_EMAILS first, then `access`, so a
+removal ends that person's sessions on their next request; their meals stay. ALLOWED_EMAILS
+stays in wrangler.jsonc for the operator (its first email), so nothing done on the page can
+lock the operator out; emails listed there can't be changed from the page. The page and
+its endpoints are refused to anyone but the operator: the Google sign-in session, then the
+operator's email.

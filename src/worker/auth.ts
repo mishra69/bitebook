@@ -17,8 +17,15 @@ type Bindings = AppEnv["Bindings"];
 export type User = { id: string; email: string };
 
 const key = (env: Bindings) => new TextEncoder().encode(env.SESSION_SECRET!);
-const allowed = (env: Bindings, email: string) =>
+// The allow list (D59): ALLOWED_EMAILS in wrangler.jsonc, plus the emails approved on the
+// operator's page. Checked on every request, so a removal ends sessions at once.
+export const inConfig = (env: Bindings, email: string) =>
   env.ALLOWED_EMAILS.split(",").map((e) => e.trim().toLowerCase()).includes(email.toLowerCase());
+async function allowed(env: Bindings, email: string) {
+  if (inConfig(env, email)) return true;
+  const row = await env.DB.prepare("SELECT 1 FROM access WHERE email = ?1 AND status = 'allowed'").bind(email.toLowerCase()).first();
+  return row !== null;
+}
 const configured = (env: Bindings) => Boolean(env.GOOGLE_CLIENT_ID && env.SESSION_SECRET && env.ALLOWED_EMAILS);
 
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
@@ -38,7 +45,7 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
     try {
       const { payload } = await jwtVerify(token, key(c.env), { issuer: "bitebook", audience: "session" });
       // Re-check the allowlist so removing an email revokes existing sessions.
-      if (typeof payload.sub === "string" && typeof payload.email === "string" && allowed(c.env, payload.email)) {
+      if (typeof payload.sub === "string" && typeof payload.email === "string" && (await allowed(c.env, payload.email))) {
         c.set("user", { id: payload.sub, email: payload.email });
         return next();
       }
@@ -79,7 +86,7 @@ auth.post("/google", async (c) => {
       /* no execution context (tests): the promise still runs */
     }
   };
-  if (!allowed(c.env, email)) {
+  if (!(await allowed(c.env, email))) {
     tell("refused");
     return c.json({ error: "not_allowed" }, 403);
   }
