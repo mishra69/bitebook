@@ -309,64 +309,26 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
 
 ## 7. Capture: what still needs an iPhone
 
-> **Tier:** Plan · **Verified:** 2026-12-09 · **Expires:** 2026-12-23
+> **Tier:** Plan · **Verified:** 2026-12-12 · **Expires:** 2026-12-26
 
-Capture is built (`src/app/Capture.tsx`, `src/app/lib/`, `src/worker/meals.ts`). Checked on
-the iPhone by 2026-10-23: reload behind the camera, offline save then upload on
-reconnect, several 12 MP photos in one meal, helpings counted by the model, voice notes
-(auto-stop at 1:00, transcripts good enough: "Nandes" for naans was still read right; Hindi
-comes out in Devanagari, which models read fine). Known limitation: iOS asks for the
-microphone again on later launches of the home-screen app; nothing in the app can change
-that.
+Checked on the iPhone, from the user or from real data (D1, 2026-12-12): capture, offline
+save, several photos and helpings, voice notes (18 meals with 2–3), meals by voice alone
+(62), auto-save (10), question notifications (24 asked, 24 answered), the nightly Apple
+Health run at 11:45 pm (70 of 72 runs confirmed), the burn import (34 days), reminders
+(51 sent), the lost-photo notice (fired Dec 11), batch create and import (card shown about
+0.5 s after the reply). Known limitation: iOS asks for the microphone again on later
+launches of the home-screen app; nothing in the app can change that.
 
 Still to check, then delete this section:
 
-- **Apple Health:** checked 2026-10-27: 31 meals at their own times, with values matching
-  Bitebook's. Still to see: does the 11:45 pm automation run on its own?
-
-- **Question notifications:** when a run asks something, does the notification arrive, and
-  does it open the meal? Is the "Waiting for your answer" card on Meals easy to spot?
-- **The API path trial:** turn it on in avatar → Settings → Automatic analysis. Do estimates arrive
-  a minute or so after saving? Are they as good as the chat's? Do questions and "Correct
-  this" (typed and spoken) feel natural? What does Memory say it costs per day?
-
-- **Reminders:** turn them on from the card on Meals (home-screen app only), then
-  avatar → Settings → Reminders → "Send a test". Does it arrive, and does tapping it open
-  Meals? Does the 10:30 pm one arrive on time?
-- **Burn from Apple Health (D52):** add the burn steps to "Bitebook to Health" (Settings →
-  Apple Health → "Add your burn to the Shortcut") and run it. Does "Find Health Samples"
-  group by day as described, and does the reply say "Burn saved for 30 days"? Do the daily
-  totals match Fitness (active + resting)? Do the day rows and the 7-day card look right?
-- **Rings (D56):** Meals → the "Last 7 days" row under Today: today dashed, days with
-  unanalyzed meals empty. Trends → Rings: does the month fit, and does tapping a day show its
-  numbers? Settings → Goals: change one; do past days re-score?
-- **Voice note spellings (D60):** after the next batch with a voice note, does Memory →
-  "Words for voice notes" list a word the transcript got wrong (e.g. isabgol)? Is the next
-  note's transcript spelled right?
-- **Sign-in pushes (D58):** sign in with a Google account not on the list (e.g. in a
-  private window). Does the refusal push arrive, and does it open `#/admin` with the email
-  under "Waiting for approval"?
-- **Deficit chart (D57):** Trends → Deficit → Week, 4 weeks, Year. Drag across: do the
-  bars and their "n/7 days" match the rings calendar?
-- **Burn percentages (D55):** Settings → Apple Health → set active and resting, Save. Do the
-  day rows and the 7-day card change, past days too, with "active counted at …" on the card?
-- **Several voice notes (D46):** record one, tap "Add another voice note", record again,
-  save. Do both play on the meal's page, in order, and does the estimate count a second
-  helping described in the second note?
-- **A meal by voice:** "Say it" (next to Snap it), speak, stop, save. Does the
-  reply estimate it sensibly from the words alone?
-
-- **Auto-save:** leave a draft open, come back more than 90 minutes later, and the meal
-  should be saved, with a note saying so.
-- **Meals and the avatar (D37, D39):** is one Meals tab comfortable to scroll, with today
-  on top and earlier days as rows below? Do the right days start open (yesterday, and any
-  day still being analyzed)? Is the missed-meal time stepper quick enough? After signing
-  out and in once, does the avatar show the Google photo? Is the avatar menu easy to find for Trends and Settings?
-- **Slow uploads:** the watchdog (D32) caught the hangs but retries hung too, every one with
-  0 bytes sent, until a relaunch; meals still on the phone showed "?" thumbnails. Both point
-  at Blobs read back from IndexedDB going unreadable, so the outbox now keeps bytes (D36).
-  Do uploads finish without a relaunch, and do waiting meals show their photos? The upload
-  log (`diag_events`) shows each stall, its bytes sent, and any `blob_unreadable`.
+- **Voice note spellings (D60):** after the next batch with a voice note, is the next
+  transcript spelled right (isabgol, Buldak, namak pare)? Seeded with 15 words 2026-12-12.
+- **Rings, deficit chart, burn percentages (D55–D57):** do the "Last 7 days" row, Trends →
+  Rings, and Trends → Deficit (Week, 4 weeks, Year) look right and agree with each other?
+- **Sign-in pushes (D58):** the refusal push arrived 2026-12-10. Does tapping it open
+  `#/admin` with the email under "Waiting for approval"?
+- **Slow uploads (D32, D36):** any upload that hung or needed a relaunch since D36? The
+  upload log (`diag_events`) shows retries; none has reported `blob_unreadable`.
 
 ## 8. Roll-off of originals
 
