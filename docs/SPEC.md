@@ -315,7 +315,8 @@ Checked on the iPhone, from the user or from real data (D1, 2026-12-12): capture
 save, several photos and helpings, voice notes (18 meals with 2–3), meals by voice alone
 (62), auto-save (10), question notifications (24 asked, 24 answered), the nightly Apple
 Health run at 11:45 pm (70 of 72 runs confirmed), the burn import (34 days), reminders
-(51 sent), the lost-photo notice (fired Dec 11), batch create and import (card shown about
+(51 sent), the lost-photo notice (fired Dec 11), the sign-in push opening the admin page,
+uploads without hangs since D36 (the user, 2026-12-12), batch create and import (card shown about
 0.5 s after the reply). Known limitation: iOS asks for the microphone again on later
 launches of the home-screen app; nothing in the app can change that.
 
@@ -323,12 +324,9 @@ Still to check, then delete this section:
 
 - **Voice note spellings (D60):** after the next batch with a voice note, is the next
   transcript spelled right (isabgol, Buldak, namak pare)? Seeded with 15 words 2026-12-12.
-- **Rings, deficit chart, burn percentages (D55–D57):** do the "Last 7 days" row, Trends →
+- **Rings, deficit chart, burn percentages (D55–D57):** on hold; the user has ideas for
+  the rings (2026-12-12). Then: do the "Last 7 days" row, Trends →
   Rings, and Trends → Deficit (Week, 4 weeks, Year) look right and agree with each other?
-- **Sign-in pushes (D58):** the refusal push arrived 2026-12-10. Does tapping it open
-  `#/admin` with the email under "Waiting for approval"?
-- **Slow uploads (D32, D36):** any upload that hung or needed a relaunch since D36? The
-  upload log (`diag_events`) shows retries; none has reported `blob_unreadable`.
 
 ## 8. Roll-off of originals
 
