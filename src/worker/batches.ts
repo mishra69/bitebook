@@ -250,6 +250,17 @@ export async function importReply(
         .bind(ulid(), userId, batch.id, q.topic, q.question, q.answer, now, questionMeal),
     );
   }
+  // Words the transcripts got wrong, spelled right: hints for the next voice notes (D60).
+  for (const word of reply.spellings) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO spellings (user_id, word, added_at, last_used_at) VALUES (?1, ?2, ?3, ?3)
+           ON CONFLICT (user_id, word) DO UPDATE SET last_used_at = ?3, uses = uses + 1`,
+        )
+        .bind(userId, word, now),
+    );
+  }
   stmts.push(
     db
       .prepare(
@@ -271,6 +282,7 @@ export async function importReply(
       remembered,
       asked: reply.asked,
       questions: reply.questions,
+      spellings: reply.spellings,
       summary: reply.summary,
     },
   };

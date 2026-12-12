@@ -882,3 +882,24 @@ stays in wrangler.jsonc for the operator (its first email), so nothing done on t
 lock the operator out; emails listed there can't be changed from the page. The page and
 its endpoints are refused to anyone but the operator: the Google sign-in session, then the
 operator's email.
+
+## D60 · 2026-12-12 · Voice notes learn their spellings from the analysis
+
+Whisper's spelling hint was the remembered foods' names: "any 40", in practice the oldest,
+and long enough (~350 tokens) that Whisper, which keeps about 224, dropped the first third.
+Food names are no longer sent. Instead the analysis model, which reads each transcript with
+the photos and the user's history, reports words a transcript got wrong, spelled right
+(`spellings`, prompt/12; only the right word, only when sure, never a guess at garbled
+speech). Bitebook keeps them per user (`spellings`), and Whisper's hint is those words,
+most recently used first, as many as fit about 180 tokens. The user does nothing; Memory
+shows the list read-only.
+
+A word is used again when a reply reports it or a new transcript spells it right, so a
+hint that works doesn't age out and start failing again. Unused for 60 days, it drops off
+(one-off brands like a misheard "Lindt" leave on their own).
+
+Languages: Whisper takes one language or detects it. Detection stays on, so a note in Hindi
+comes back in Hindi; when Whisper reports a language other than English or Hindi, or the
+text is in another script (a Dec 3 note came back partly in Russian), the note is
+transcribed again as English. The `spellings` field is optional and never fails an
+import: replies without it (all before prompt/12) read as [].

@@ -31,6 +31,7 @@ export function Memory() {
   const [foods, setFoods] = useState<Food[] | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [draft, setDraft] = useState("");
+  const [spellings, setSpellings] = useState<{ word: string; last_used_at: string }[]>([]);
 
   const load = async () => {
     try {
@@ -42,6 +43,10 @@ export function Memory() {
       setNotes((n as { notes: Note[] }).notes);
       setFoods((f as { foods: Food[] }).foods);
       setQuestions((q as { questions: Question[] }).questions);
+      fetch("/api/spellings")
+        .then((r) => r.json() as Promise<{ spellings: { word: string; last_used_at: string }[] }>)
+        .then((s) => setSpellings(s.spellings))
+        .catch(() => {});
     } catch {
       showToast({ text: "Couldn't load memory. Are you online?" });
     }
@@ -104,6 +109,22 @@ export function Memory() {
           </li>
         ))}
       </ul>
+      <h2 class="section-title">Words for voice notes</h2>
+      <p class="muted small">
+        Words the analysis found your voice notes misheard, spelled right. The transcriber is given the most recently used ones; one not heard for
+        60 days drops off. Nothing to do here: the analyses keep it.
+      </p>
+      {spellings.length === 0 ? (
+        <p class="muted">None yet.</p>
+      ) : (
+        <p class="spellings">
+          {spellings.map((s) => (
+            <span key={s.word} class="tag" title={`last used ${shortDate(s.last_used_at)}`}>
+              {s.word}
+            </span>
+          ))}
+        </p>
+      )}
       <h2 class="section-title">Questions already asked</h2>
       <p class="muted small">Every analysis sees these, so it won't ask them again. Tap "Ask again" to let a question come back.</p>
       {questions.length === 0 && <p class="muted">No questions asked yet.</p>}

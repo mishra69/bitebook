@@ -153,7 +153,8 @@ rows and files for good.
 > burn from Apple Health (0020, D52); `users.active_pct` and `resting_pct`, how much of it
 > counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56);
 > `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58); `access`,
-> emails approved on the operator's page (0024, D59).
+> emails approved on the operator's page (0024, D59); `spellings`, voice notes' spelling
+> hints (0025, D60).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
 **Ownership rule:** every table except `users`, `sign_in_attempts` and `access` (the operator's, D58, D59) has `user_id TEXT NOT NULL REFERENCES
@@ -228,12 +229,12 @@ downscale to about this size anyway, and the smaller files keep uploads cheap.
 
 ## 6. Prompt and reply contract
 
-> **Tier:** Contract · **Verified:** 2026-11-21 · **Expires:** 2027-05-21
+> **Tier:** Contract · **Verified:** 2026-12-12 · **Expires:** 2027-06-12
 >
 > Once implemented, the prompt template file and reply validator are authoritative. Any
 > change bumps `prompt/N` or `bitebook.reply/N`. Old versions stay readable.
 
-### Prompt (`prompt/10`)
+### Prompt (`prompt/12`)
 
 Implemented in `src/shared/prompt.ts`, which is authoritative (template, digest line,
 trend, batch keys, photo file names); `tests/unit/prompt.test.ts` pins its shape. What the
@@ -298,6 +299,9 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
 - `questions` (API path only): up to two questions for the user, stored unanswered on the
   meal. The JSON Schema in `reply.ts` is sent as `response_format` where a model supports
   it; the validator doesn't depend on that (D27).
+- `spellings` (prompt/12): words a voice note's transcript got wrong, spelled right. They
+  become the hint Whisper gets for later notes; malformed entries are dropped, never an
+  error (D60).
 - `fiber_g` is optional (D22): replies from before `prompt/7`, or from a model that leaves
   it out, still import, with fiber unknown.
 - `asked` is history, not data the estimates depend on, so it never fails an import: a
@@ -336,6 +340,9 @@ Still to check, then delete this section:
 - **Rings (D56):** Meals → the "Last 7 days" row under Today: today dashed, days with
   unanalyzed meals empty. Trends → Rings: does the month fit, and does tapping a day show its
   numbers? Settings → Goals: change one; do past days re-score?
+- **Voice note spellings (D60):** after the next batch with a voice note, does Memory →
+  "Words for voice notes" list a word the transcript got wrong (e.g. isabgol)? Is the next
+  note's transcript spelled right?
 - **Sign-in pushes (D58):** sign in with a Google account not on the list (e.g. in a
   private window). Does the refusal push arrive, and does it open `#/admin` with the email
   under "Waiting for approval"?

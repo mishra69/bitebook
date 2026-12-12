@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "./index";
 import { isUlid, ulid } from "../shared/ulid";
+import { KEEP_DAYS } from "../shared/spellings";
 
 // The user's side of memory (SPEC §3): notes they write, and remembered foods they can
 // look at and retire. Replies maintain the foods; nothing here is required upkeep.
@@ -91,4 +92,13 @@ memory.get("/questions", async (c) => {
 memory.delete("/questions/:id", async (c) => {
   const res = await c.env.DB.prepare("DELETE FROM questions WHERE id = ?1 AND user_id = ?2").bind(c.req.param("id"), c.get("user").id).run();
   return res.meta.changes ? c.json({ ok: true }) : c.json({ error: "not_found" }, 404);
+});
+
+// GET /api/spellings — the voice notes' spelling hints (D60), most recently used first, with
+// whether each is still given to Whisper (used within KEEP_DAYS). Kept by the replies.
+memory.get("/spellings", async (c) => {
+  const { results } = await c.env.DB.prepare("SELECT word, added_at, last_used_at, uses FROM spellings WHERE user_id = ?1 ORDER BY last_used_at DESC")
+    .bind(c.get("user").id)
+    .all<{ word: string; added_at: string; last_used_at: string; uses: number }>();
+  return c.json({ spellings: results, keep_days: KEEP_DAYS });
 });

@@ -14,7 +14,8 @@ import type { MealType } from "./meals";
 // prompt/10 (2026-10-24): an API variant (D28): no chat, so questions go in the reply and
 // are answered in the app; a revision carries the earlier estimate and the user's words.
 // prompt/11 (2026-11-01): up to five voice notes per meal, in order with their times (D46).
-export const PROMPT_VERSION = "prompt/11";
+// prompt/12 (2026-12-12): words a voice note's transcript got wrong, spelled right (D60).
+export const PROMPT_VERSION = "prompt/12";
 export const MAX_QUESTIONS = 2;
 export const ASKED_MAX_LINES = 60;
 export const REPLY_SCHEMA = "bitebook.reply/1";
@@ -162,6 +163,7 @@ export const REPLY_EXAMPLE = {
   ],
   // A neutral sample, so it can't be mistaken for a real question already asked.
   asked: [{ topic: "<short topic>", question: "<the question you asked>", answer: "<my answer, or null>" }],
+  spellings: [] as string[],
   summary: { text: "…", suggestion: "…" },
 };
 
@@ -239,6 +241,10 @@ ${api ? API_QUESTIONS : CHAT_QUESTIONS}
    trust it over what the photos suggest, but allow for transcription slips in food names.
    Several voice notes are in the order I recorded them: a later one can add a helping or
    correct an earlier one, so don't count the same food twice.
+   If a transcript misspelled a word (often a food, brand or Hindi word) and you're sure
+   of the right spelling from the context, add the word, correctly spelled, to
+   "spellings" (just the right word, e.g. "isabgol"). Leave out anything you're unsure of
+   and garbled bits you can't make out. Usually it's [].
    A meal's photos can be separate helpings. Photos taken several minutes apart are
    additional servings: count what's on each one, and mention the number of helpings in
    the description. Photos within a minute or so of each other are usually the same
@@ -303,8 +309,8 @@ Your final reply has two parts, and nothing else:
 1. A readable copy of everything in the JSON, for checking on a phone. Not a summary:
    every meal with every value (description, kcal, protein, carbs, fat, fiber,
    confidence, foods used, comment, or why it was skipped), every remembered-food change
-   with its values and reason, the questions and answers, and the summary and
-   suggestion. Use short lines and plain Markdown (a heading or bold line per meal,
+   with its values and reason, the questions and answers, any spellings, and the summary
+   and suggestion. Use short lines and plain Markdown (a heading or bold line per meal,
    then short lines); no tables and no code blocks.
 2. One JSON code block, with exactly the same content, in exactly this format:
 \`\`\`json

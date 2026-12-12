@@ -33,7 +33,7 @@ test("a pasted reply becomes analyses on the meals, and the batch's summary is s
   const batchId = (await (await request.get("/api/batches?status=open")).json()).batches[0].id;
 
   // The reply's readable copy comes first (prompt/9), then the fenced JSON: that must import.
-  const pasted = "**A · Sat dinner** {curry night}\n~400 kcal\n\n```json\n" + JSON.stringify(replyFor(batchId, (r) => (r.meals[0].fiber_g = 7)), null, 2) + "\n```\nHope that helps!";
+  const pasted = "**A · Sat dinner** {curry night}\n~400 kcal\n\n```json\n" + JSON.stringify(replyFor(batchId, (r) => ((r.meals[0].fiber_g = 7), (r.spellings = ["isabgol"]))), null, 2) + "\n```\nHope that helps!";
   await card.locator("textarea").fill(pasted);
   await card.getByPlaceholder(/Claude/).fill("Claude Opus (Claude app)");
   // A slow reload after the import: the button stays "Importing…" until the batch is gone,
@@ -61,6 +61,8 @@ test("a pasted reply becomes analyses on the meals, and the batch's summary is s
   await expect(page.locator(".summary")).toContainText("solid start to the log");
   await expect(page.locator(".summary .suggestion")).toContainText("lassi");
   await expect(page.getByText("No meals waiting.")).toBeVisible();
+  // A word the transcript got wrong, spelled right, becomes a hint for voice notes (D60).
+  expect((await (await request.get("/api/spellings")).json()).spellings).toEqual([expect.objectContaining({ word: "isabgol", uses: 1 })]);
 
   await page.goto("/#/");
   // Open its day, unless it's open already (it was when Meals first loaded, unanalyzed).

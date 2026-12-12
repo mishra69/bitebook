@@ -1,3 +1,5 @@
+import { KEEP_DAYS, LANGUAGES, buildHint, inExpectedScript, wordsIn } from "../shared/spellings";
+
 // Turns a meal's voice notes into text with Whisper on Workers AI (D21, D46). Runs right after
 // the meal is saved, and again when a batch is created for any that haven't succeeded yet. A
 // failure is recorded, never thrown: a missing transcript must not block saving or exporting.
@@ -45,17 +47,28 @@ export async function whisper(env: Env, userId: string, audio: Uint8Array): Prom
     // End-to-end tests run without Workers AI: a fixed, recognisable transcript.
     return { text: `(test transcript of ${audio.length} bytes)`, model: "stub" };
   }
-  const names = await env.DB.prepare("SELECT name FROM foods WHERE user_id = ?1 AND status = 'active' LIMIT 40")
-    .bind(userId)
-    .all<{ name: string }>();
-  const out = await env.AI.run(TRANSCRIBE_MODEL, {
-    audio: toBase64(audio),
-    task: "transcribe",
-    vad_filter: true,
-    // Spelling help for food names Whisper might not know.
-    initial_prompt: ["A note about a meal I just ate.", ...names.results.map((n) => n.name)].join(" "),
-  });
-  return { text: (out.text ?? "").trim(), model: TRANSCRIBE_MODEL };
+  // Spelling hints (D60): words the analysis model found earlier transcripts got wrong,
+  // most recently used first, as many as fit Whisper's prompt budget.
+  const since = new Date(Date.now() - KEEP_DAYS * 86_400_000).toISOString();
+  const { results: rows } = await env.DB.prepare("SELECT word FROM spellings WHERE user_id = ?1 AND last_used_at >= ?2 ORDER BY last_used_at DESC LIMIT 100")
+    .bind(userId, since)
+    .all<{ word: string }>();
+  const words = rows.map((r) => r.word);
+  const run = (language?: string) =>
+    env.AI.run(TRANSCRIBE_MODEL, { audio: toBase64(audio), task: "transcribe", vad_filter: true, initial_prompt: buildHint(words), ...(language ? { language } : {}) });
+  // Any language, as spoken; but if Whisper hears something other than English or Hindi in
+  // mixed speech (it once wrote Russian), transcribe it again as English.
+  let out = await run();
+  const heard = (out as { transcription_info?: { language?: string } }).transcription_info?.language;
+  if ((heard && !LANGUAGES.includes(heard)) || !inExpectedScript(out.text ?? "")) out = await run("en");
+  const text = (out.text ?? "").trim();
+  // A hint that worked is still in use: keep it from ageing out.
+  const spelled = wordsIn(text, words);
+  if (spelled.length) {
+    const now = new Date().toISOString();
+    await env.DB.batch(spelled.map((w) => env.DB.prepare("UPDATE spellings SET last_used_at = ?3 WHERE user_id = ?1 AND word = ?2").bind(userId, w, now)));
+  }
+  return { text, model: TRANSCRIBE_MODEL };
 }
 
 function toBase64(bytes: Uint8Array): string {

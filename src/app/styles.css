@@ -365,3 +365,4 @@ code, .mono { overflow-wrap: anywhere; }
 .admin-add label { flex: 1 1 14rem; display: grid; gap: 0.25rem; font-size: 0.85rem; }
 .admin-add input { font: inherit; padding: 0.4rem 0.5rem; min-width: 0; }
 .button.small { padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+.spellings { display: flex; flex-wrap: wrap; gap: 0.4rem; }

@@ -2,6 +2,7 @@
 // file is authoritative for the reply contract. Validation is all-or-nothing: any error
 // means nothing is stored.
 import { MAX_QUESTIONS, REPLY_SCHEMA } from "./prompt";
+import { cleanSpellings } from "./spellings";
 
 export const CONFIDENCES = ["low", "medium", "high"] as const;
 
@@ -41,6 +42,7 @@ export type Reply = {
   remember: RememberChange[];
   asked: { topic: string; question: string; answer: string | null }[];
   questions: { topic: string; question: string }[]; // API path: asked of the user, answered later (D28)
+  spellings: string[]; // words a transcript got wrong, spelled right (prompt/12, D60); [] before
   summary: { text: string; suggestion: string | null };
 };
 
@@ -206,6 +208,8 @@ export function validateReply(raw: unknown, batch: BatchFacts): { reply: Reply |
     remember,
     asked,
     questions,
+    // Like "asked", a hint rather than data the estimates depend on: never an error.
+    spellings: cleanSpellings(raw.spellings),
     summary: { text: str(summary.text) ?? "", suggestion: str(summary.suggestion) },
   };
   return errors.length ? { reply: null, errors } : { reply, errors };
@@ -259,5 +263,6 @@ export const REPLY_JSON_SCHEMA = object({
     }),
   },
   questions: { type: "array", items: object({ topic: { type: "string" }, question: { type: "string" } }) },
+  spellings: { type: "array", items: { type: "string" } },
   summary: object({ text: { type: "string" }, suggestion: text }),
 });
