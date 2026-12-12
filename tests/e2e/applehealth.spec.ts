@@ -10,11 +10,11 @@ let key = "";
 const shortcut = (request: APIRequestContext, path: string, method: "GET" | "POST" = "GET", k = key) =>
   request.fetch(path, { method, headers: { Authorization: `Bearer ${k}` } });
 
-// An analyzed meal, made to look settled (its estimate over an hour old) or not.
-async function analyzedMeal(request: APIRequestContext, takenAt: string, note: string, settled: boolean, fiber: number | null = 6) {
+// An analyzed meal whose estimate is `ageMin` minutes old: settled after 30 (D61).
+async function analyzedMeal(request: APIRequestContext, takenAt: string, note: string, ageMin: number, fiber: number | null = 6) {
   const id = await seedMeal(request, takenAt, note);
   created.push(id);
-  const at = new Date(Date.now() - (settled ? 2 : 0) * 3_600_000).toISOString();
+  const at = new Date(Date.now() - ageMin * 60_000).toISOString();
   const payload = JSON.stringify({ key: "A", skipped: false, description: note, kcal: 512.34, protein_g: 20, carbs_g: 60, fat_g: 15, fiber_g: fiber, confidence: "medium", foods_used: [], comment: null });
   sql(`INSERT INTO batches (id, user_id, created_at, prompt_version, prompt_text, key_map, active_codes, status) VALUES ('B${id}', 'dev-user', '${at}', 'prompt/10', 'x', '{"A":"${id}"}', '[]', 'imported')`);
   sql(`INSERT INTO analyses (id, user_id, meal_id, batch_id, model, prompt_version, schema_version, skipped, payload, created_at) VALUES ('A${id}', 'dev-user', '${id}', 'B${id}', 'test', 'prompt/10', 'bitebook.reply/1', 0, '${payload}', '${at}')`);
@@ -31,9 +31,9 @@ test("the Shortcut gets settled meals once, with a date and plain numbers, and c
   key = (await (await request.post("/api/apple-health/key")).json()).key;
   expect(key).toMatch(/^bb_[\w-]{32}$/);
 
-  const a = await analyzedMeal(request, "2026-10-26T08:30:00-07:00", "health breakfast", true);
-  const b = await analyzedMeal(request, "2026-10-26T13:00:00-07:00", "health lunch old estimate", true, null);
-  const fresh = await analyzedMeal(request, "2026-10-26T19:00:00-07:00", "health dinner just analyzed", false);
+  const a = await analyzedMeal(request, "2026-10-26T08:30:00-07:00", "health breakfast", 120);
+  const b = await analyzedMeal(request, "2026-10-26T13:00:00-07:00", "health lunch old estimate", 35, null); // just past 30 minutes
+  const fresh = await analyzedMeal(request, "2026-10-26T19:00:00-07:00", "health dinner just analyzed", 25); // not yet
 
   const first = await (await shortcut(request, "/shortcut/meals")).json();
   const ids = first.meals.map((m: { id: string }) => m.id);
@@ -67,7 +67,7 @@ test("the Shortcut gets settled meals once, with a date and plain numbers, and c
 test("the Shortcut sends each day's burn, and Meals shows burn and deficit", async ({ page, request }) => {
   const day = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   // A finished day with an analyzed meal (512 kcal), two days ago.
-  await analyzedMeal(request, `${day(2)}T12:30:00-06:00`, "burn day lunch", true);
+  await analyzedMeal(request, `${day(2)}T12:30:00-06:00`, "burn day lunch", 120);
   const lines = (pairs: [string, number][]) => pairs.map(([d, v]) => `${d}T00:00:00-06:00=${v}`).join("\n");
   const res = await shortcut(request, "/shortcut/energy", "POST");
   expect(res.status()).toBe(400); // no body

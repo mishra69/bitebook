@@ -12,7 +12,7 @@ import { burnPct } from "./overview";
 
 // An estimate is settled when nothing is still changing it: analyzed, no question waiting,
 // no run queued, and unchanged for this long.
-export const SETTLED_MS = 60 * 60_000;
+export const SETTLED_MS = 30 * 60_000; // D61
 const MAX_PER_RUN = 200; // the first run sends every past meal; a cap keeps one run sane
 
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");

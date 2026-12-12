@@ -903,3 +903,11 @@ comes back in Hindi; when Whisper reports a language other than English or Hindi
 text is in another script (a Dec 3 note came back partly in Russian), the note is
 transcribed again as English. The `spellings` field is optional and never fails an
 import: replies without it (all before prompt/12) read as [].
+
+## D61 · 2026-12-12 · Meals settle after 30 minutes, not an hour (amends D34)
+
+A meal now goes to Apple Health once its estimate has been unchanged for 30 minutes (still
+with no question waiting and nothing queued). The data backs the shorter wait: across 242
+analyzed meals, all 5 re-estimates came within 30 minutes of the one before, and none came
+later. The user also saves a meal only once seconds and dessert are in, so late changes are
+rarer still. A meal re-estimated after it was sent keeps its old numbers in Health, as before.

@@ -58,7 +58,7 @@ export function AppleHealth() {
       <div class="card apple-health">
         <p class="muted small">
           Each night an iOS Shortcut sends the day's settled meals (energy, protein, carbs, fat, fiber) to Health at their
-          meal times. A meal is sent once its estimate has settled: no question waiting, unchanged for an hour. The same
+          meal times. A meal is sent once its estimate has settled: no question waiting, unchanged for 30 minutes. The same
           Shortcut brings back each day's burn (active and resting energy), for your deficit.
         </p>
         {s.key ? (
