@@ -944,3 +944,26 @@ the prompt says the habits never change an estimate, so a model told about a goa
 tempted to see it met. Reminders for tips that slip were designed (a `missed` field, at most
 one reminder per tip per 7 days, in place of the batch's new tip) and parked by the user as
 too much for now; see SPEC §11.
+
+## D64 · 2026-12-14 · Trends is Rings and Charts; deficit is a chart, and every chart pages back (supersedes the separate view of D57)
+
+Trends had three views (Rings, Deficit, Charts), which the user found too many. Now there
+are two. Charts picks one of deficit · protein · carbs · fat · fiber ("deficit" in the place
+of kcal, which the deficit page shows anyway) and one of Week · 4 weeks · Year, and pages
+with ‹ › one period at a time: never past today, and back only while older meals exist.
+
+- **Deficit page:** the deficit bars of D57 first (scored days only, sums, today never in
+  it), then a second chart of eaten and burned as two lines on one kcal axis, which the
+  user picked over a stacked or overlaid bar ("D, but only for eaten and burned"). The lines
+  are neutral (eaten solid, burned dashed and grey, labelled at their ends) so they don't
+  read as deficit red or surplus blue. Eaten counts only fully analyzed days; burned, any
+  day Health sent. A missing day breaks the line.
+- **Ranges:** Week and 4 weeks are daily bars ending today (D57's four 7-day sums are gone:
+  28 bars read better and match the other charts); Year is 12 months, each a sum (deficit)
+  or a daily average (the rest).
+- Served by `GET /api/series?from&to` (up to 400 days, plus the first meal's date for the
+  pager), which replaces `GET /api/deficit`.
+
+Burn data starts 2026-11-08, where the first Shortcut run's 30 days reached. Backfilling it
+needs no change: running the Shortcut once with "last 60 days" sends it (the server takes
+dates up to 62 days back).

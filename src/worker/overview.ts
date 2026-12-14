@@ -165,17 +165,17 @@ overview.put("/goals", async (c) => {
   return c.json({ ok: true, goals: { deficit_kcal: body.deficit_kcal, protein_g: body.protein_g, fiber_g: body.fiber_g } });
 });
 
-// GET /api/deficit?days=400 — each finished, scored day's burn and intake (D57): every meal
-// analyzed and both halves of the burn in, counted at the user's percentages (D55). The
-// deficit chart sums these by day, week and month.
-overview.get("/deficit", async (c) => {
+// GET /api/series?from=YYYY-MM-DD&to=YYYY-MM-DD — each day's totals and burn in a period
+// (at most 400 days), for Trends → Charts (D64), and the first day with a meal, so paging
+// back knows where to stop. The chart decides which days count.
+overview.get("/series", async (c) => {
   const user = c.get("user");
-  const days = Math.min(Math.max(Number(c.req.query("days") ?? 400) || 400, 1), 400);
-  const since = Date.now() - (days + 1) * 86_400_000;
-  const byDate = await dayTotals(c.env.DB, user.id, "m.taken_ms >= ?2", since);
-  const out = [...byDate.values()]
-    .filter((d) => d.meals > 0 && d.analyzed === d.meals && d.active_kcal !== null && d.resting_kcal !== null)
-    .map((d) => ({ date: d.date, burned: Math.round(d.active_kcal! + d.resting_kcal!), ate: Math.round(d.kcal) }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  return c.json({ days: out });
+  const from = c.req.query("from");
+  const to = c.req.query("to");
+  if (!isDate(from) || !isDate(to) || from > to || Date.parse(to) - Date.parse(from) > 400 * 86_400_000) return c.json({ error: "range" }, 400);
+  const [byDate, first] = await Promise.all([
+    dayTotals(c.env.DB, user.id, "substr(m.taken_at, 1, 10) BETWEEN ?2 AND ?3", from, to),
+    c.env.DB.prepare("SELECT MIN(substr(taken_at, 1, 10)) AS d FROM meals WHERE user_id = ?1 AND deleted_at IS NULL").bind(user.id).first<{ d: string | null }>(),
+  ]);
+  return c.json({ days: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), first: first?.d ?? null });
 });

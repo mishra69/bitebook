@@ -326,7 +326,7 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
 
 ## 7. Capture: what still needs an iPhone
 
-> **Tier:** Plan · **Verified:** 2026-12-12 · **Expires:** 2026-12-26
+> **Tier:** Plan · **Verified:** 2026-12-14 · **Expires:** 2026-12-28
 
 Checked on the iPhone, from the user or from real data (D1, 2026-12-12): capture, offline
 save, several photos and helpings, voice notes (18 meals with 2–3), meals by voice alone
@@ -347,7 +347,8 @@ Still to check, then delete this section:
   transcript spelled right (isabgol, Buldak, namak pare)? Seeded with 15 words 2026-12-12.
 - **Rings, deficit chart, burn percentages (D55–D57):** on hold; the user has ideas for
   the rings (2026-12-12). Then: do the "Last 7 days" row, Trends →
-  Rings, and Trends → Deficit (Week, 4 weeks, Year) look right and agree with each other?
+  Rings, and Trends → Charts → deficit look right and agree with each other? Do the eaten and
+  burned lines read clearly on the phone, and is paging back with ‹ › easy (D64)?
 
 ## 8. Roll-off of originals
 
@@ -406,7 +407,7 @@ running total, chat-waiting card, the last 7 days and today in rings (D56), toda
 then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
-initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 days or month; daily charts; latest comment), Coach
+initial) opens Trends (Rings: a month of rings, tap a day; Charts: deficit with eaten and burned under it, or one nutrient, by week, 4 weeks or year, paged back, D64; latest comment), Coach
 (every habit tip, newest first, the kept ones pinned on top with how often a meal followed
 them, D62, D63), Memory (suggested notes
 first, then notes, foods, spellings, questions) and Settings (goals among them), each with

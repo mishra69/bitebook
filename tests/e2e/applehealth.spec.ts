@@ -137,12 +137,14 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   await expect(detail).toContainText(/Deficit[\s\S]*of 1,500 kcal/);
   await expect(detail).toContainText("Burned 2,090");
   await expect(cal).toContainText("Goals: 1,500 kcal deficit, 20 g protein, 5 g fiber");
-  // Trends → Deficit (D57): burned − eaten as bars, by day, 7 days or month.
-  const scored = (await (await request.get("/api/deficit?days=10")).json()).days;
-  expect(scored.find((d: { date: string }) => d.date === day(2))).toMatchObject({ burned: 2090 });
-  await page.getByRole("radio", { name: "Deficit" }).click();
-  const view = page.locator(".deficit-view");
-  await expect(view.locator(".readout")).toContainText(/Net (deficit|surplus) [\d,]+ kcal/);
+  // Trends → Charts → deficit (D64): burned − eaten as bars, then eaten and burned as lines.
+  const series = await (await request.get(`/api/series?from=${day(9)}&to=${day(0)}`)).json();
+  expect(series.days.find((d: { date: string }) => d.date === day(2))).toMatchObject({ active_kcal: expect.any(Number) });
+  expect((await request.get(`/api/series?from=${day(0)}&to=${day(9)}`)).status()).toBe(400);
+  await page.getByRole("radio", { name: "Charts" }).click();
+  const view = page.locator(".charts-view");
+  await expect(view.locator(".readout").first()).toContainText(/Net (deficit|surplus) [\d,]+ kcal/);
+  await expect(view.locator(".energy-chart .line.burned")).toHaveCount(1);
   await view.getByRole("radio", { name: "Year" }).click();
   await expect(view.locator(".deficit-chart text").filter({ hasText: /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/ })).toHaveCount(12);
   await request.put("/api/goals", { data: { deficit_kcal: 500, protein_g: 130, fiber_g: 30 } });

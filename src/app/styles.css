@@ -381,3 +381,15 @@ code, .mono { overflow-wrap: anywhere; }
 .tip-foot { display: flex; align-items: center; gap: 0.5rem; }
 .tip-foot .push { margin-left: auto; display: flex; gap: 1rem; }
 .tip .followed { color: var(--good); margin: 0 0 0.4rem; }
+/* Charts paging (D64) and the eaten/burned lines: neutral, so they don't read as deficit/surplus. */
+.charts-view { display: grid; gap: 0.4rem; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.pager .chip { min-width: 2.4rem; font-size: 1rem; }
+.pager .chip:disabled { opacity: 0.35; }
+.pager .period { font-size: 0.95rem; }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.ate { stroke: var(--fg); }
+.chart .line.burned { stroke: var(--muted); stroke-dasharray: 4 3; }
+.chart .dot.ate { fill: var(--fg); }
+.chart .dot.burned { fill: var(--muted); }
+.chart text.end.ate { fill: var(--fg); }

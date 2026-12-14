@@ -83,11 +83,27 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   // Rings first (D56): the month, today dashed; the charts are a tap away.
   await expect(page.locator(".rings-calendar .month-day svg.rings.today")).toHaveCount(1);
   await page.getByRole("radio", { name: "Charts" }).click();
-  await expect(page.locator(".chart .bar")).not.toHaveCount(0);
-  await expect(page.locator(".readout")).toContainText(/kcal a day on average, over \d+ fully analyzed days?/);
+  // Charts (D64): deficit first, its bars then eaten and burned as lines.
+  await expect(page.getByRole("radio", { name: "deficit" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".charts-view .card")).toHaveCount(2);
+  await expect(page.locator(".charts-view .readout").first()).toContainText(/Net (deficit|surplus)|No scored days/);
   await page.getByRole("radio", { name: "protein" }).click();
+  await expect(page.locator(".chart .bar")).not.toHaveCount(0);
   await expect(page.locator(".readout")).toContainText(/ g a day on average/);
-  await page.getByRole("radio", { name: "30 days" }).click();
+  await page.getByRole("radio", { name: "4 weeks" }).click();
+  // Paging: never past today; back only while there are older meals.
+  const later = page.getByRole("button", { name: "Later" });
+  const earlier = page.getByRole("button", { name: "Earlier" });
+  const period = page.locator(".pager .period");
+  await expect(later).toBeDisabled();
+  const now = await period.textContent();
+  if (await earlier.isEnabled()) {
+    await earlier.click();
+    await expect(period).not.toHaveText(now!);
+    await expect(later).toBeEnabled();
+    await later.click();
+    await expect(period).toHaveText(now!);
+  }
   // Read by dragging: the pill names the day under the finger, stays inside the card at
   // the right edge, and stays up after the finger lifts.
   const plot = page.locator(".chart-plot");
@@ -95,7 +111,7 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   await page.mouse.move(box.x + box.width - 2, box.y + box.height - 30);
   await page.mouse.down();
   const tip = page.locator(".chart-tip.is-on");
-  await expect(tip).toContainText(/\d+ of \d+ analyzed/); // the right edge is today, which has meals
+  await expect(tip).toContainText(/ g[\s\S]*(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d+\/\d+/); // the right edge is today, which has meals
   await page.mouse.move(box.x + 4, box.y + box.height - 30, { steps: 5 });
   await page.mouse.move(box.x + box.width - 2, box.y + box.height - 30, { steps: 5 });
   await page.mouse.up();
@@ -105,7 +121,7 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   expect(t.y).toBeGreaterThanOrEqual(box.y - 0.5);
   await expect(plot).toHaveCSS("touch-action", "none");
   await page.locator("details summary").click();
-  await expect(page.locator(".trend-table tbody tr")).toHaveCount(30);
+  await expect(page.locator(".trend-table tbody tr")).toHaveCount(28);
   await expect(page.locator(".summary")).toContainText("Stub summary.");
   await page.getByRole("link", { name: "Analyze in a chat instead" }).click();
   await expect(page.locator(".analyze")).toBeVisible();
