@@ -10,7 +10,7 @@ coach.get("/tips", async (c) => {
   const user = c.get("user");
   const [tips, dismissed] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `SELECT id, body, created_at, status FROM tips WHERE user_id = ?1 AND status != 'dismissed'
+      `SELECT id, body, created_at, status, follows, last_followed_at FROM tips WHERE user_id = ?1 AND status != 'dismissed'
        ORDER BY status = 'kept' DESC, created_at DESC`,
     ).bind(user.id),
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM tips WHERE user_id = ?1 AND status = 'dismissed'").bind(user.id),

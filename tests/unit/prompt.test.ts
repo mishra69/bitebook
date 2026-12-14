@@ -79,11 +79,16 @@ describe("buildPrompt", () => {
     const p = buildPrompt({
       ...base,
       notes: ["  My usual bowl is 400 ml.  ", ""],
+      habits: ["For chips, put one portion in a bowl and put the bag away."],
       foods: [{ code: "F1", name: "Mission whole wheat tortilla", serving: "1 tortilla (45 g)", kcal: 130, protein_g: 4, carbs_g: 22, fat_g: 3.5, fiber_g: null }],
       digest,
       trend: { days: 3, kcal: 1800, protein_g: 70, fiber_g: null },
     });
-    expect(p).toContain("refer to them):\n[N1] My usual bowl is 400 ml.\n\nRemembered"); // blank notes dropped (prompt/13)
+    expect(p).toContain("refer to them):\n[N1] My usual bowl is 400 ml.\n\nHabits"); // blank notes dropped (prompt/13)
+    // Kept tips, labelled for "followed" (prompt/14, D63).
+    expect(p).toContain("Habits I'm working on (tips I chose to keep):\n[T1] For chips, put one portion in a bowl and put the bag away.\n\nRemembered");
+    expect(p).toContain('list its label in "followed"');
+    expect(p).toContain("The habits never change an estimate.");
     expect(p).toContain("[F1] Mission whole wheat tortilla · 1 tortilla (45 g) · 130 kcal · P4 C22 F3.5");
     expect(p.match(/· dal tadka with 2 rotis ·/g)).toHaveLength(150);
     expect(p).toContain("Last 7 days: 3 days logged · avg 1800 kcal/day · protein 70 g/day");

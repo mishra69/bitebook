@@ -9,6 +9,7 @@ import {
   batchKey,
   buildPrompt,
   computeTrend,
+  habitLabel,
   noteLabel,
   photoFileName,
   type AskedQuestion,
@@ -93,8 +94,9 @@ export async function buildBatch(
     if (v.length) voices.set(m.id, v);
   }
 
-  const [notes, foods, digest, asked] = await Promise.all([
+  const [notes, kept, foods, digest, asked] = await Promise.all([
     env.DB.prepare("SELECT id, body FROM notes WHERE user_id = ?1 ORDER BY created_at").bind(userId).all<{ id: string; body: string }>(),
+    env.DB.prepare("SELECT id, body FROM tips WHERE user_id = ?1 AND status = 'kept' ORDER BY created_at").bind(userId).all<{ id: string; body: string }>(),
     env.DB.prepare(
       "SELECT code, name, serving, kcal, protein_g, carbs_g, fat_g, fiber_g FROM foods WHERE user_id = ?1 AND status = 'active' ORDER BY CAST(substr(code, 2) AS INTEGER)",
     )
@@ -113,11 +115,13 @@ export async function buildBatch(
   // The prompt labels notes N1, N2… in this order, skipping blank ones as buildPrompt does.
   const shownNotes = notes.results.filter((n) => n.body.trim());
   const noteMap = Object.fromEntries(shownNotes.map((n, i) => [noteLabel(i), n.id]));
+  const tipMap = Object.fromEntries(kept.results.map((t, i) => [habitLabel(i), t.id]));
   const prompt = buildPrompt({
     batchId: id,
     channel: opts.channel,
     revision: opts.revision,
     notes: shownNotes.map((n) => n.body),
+    habits: kept.results.map((t) => t.body),
     foods: foods.results,
     digest,
     trend: computeTrend(digest, Date.now()),
@@ -125,10 +129,10 @@ export async function buildBatch(
     meals: meals.map((m, i) => ({ key: batchKey(i), ...m, voices: voices.get(m.id) ?? [] })),
   });
   await env.DB.prepare(
-    `INSERT INTO batches (id, user_id, created_at, prompt_version, prompt_text, key_map, active_codes, channel, note_map)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+    `INSERT INTO batches (id, user_id, created_at, prompt_version, prompt_text, key_map, active_codes, channel, note_map, tip_map)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
   )
-    .bind(id, userId, new Date().toISOString(), PROMPT_VERSION, prompt, JSON.stringify(keyMap), JSON.stringify(foods.results.map((f) => f.code)), opts.channel, JSON.stringify(noteMap))
+    .bind(id, userId, new Date().toISOString(), PROMPT_VERSION, prompt, JSON.stringify(keyMap), JSON.stringify(foods.results.map((f) => f.code)), opts.channel, JSON.stringify(noteMap), JSON.stringify(tipMap))
     .run();
   return id;
 }
@@ -169,9 +173,9 @@ export async function importReply(
   usage?: RunUsage, // API path: what the run cost
 ): Promise<{ status: 200 | 404 | 409 | 422; body: Record<string, unknown> }> {
   const batch = await db
-    .prepare("SELECT id, status, channel, prompt_version, key_map, active_codes, note_map FROM batches WHERE id = ?1 AND user_id = ?2")
+    .prepare("SELECT id, status, channel, prompt_version, key_map, active_codes, note_map, tip_map FROM batches WHERE id = ?1 AND user_id = ?2")
     .bind(batchId, userId)
-    .first<{ id: string; status: string; channel: "chat" | "api"; prompt_version: string; key_map: string; active_codes: string; note_map: string | null }>();
+    .first<{ id: string; status: string; channel: "chat" | "api"; prompt_version: string; key_map: string; active_codes: string; note_map: string | null; tip_map: string | null }>();
   if (!batch) return { status: 404, body: { errors: ["This batch doesn't exist."] } };
   if (batch.status !== "open") return { status: 409, body: { errors: [`This batch is already ${batch.status}.`] } };
   const keyMap = JSON.parse(batch.key_map) as Record<string, string>;
@@ -274,6 +278,16 @@ export async function importReply(
         .bind(ulid(), userId, batch.id, (e.note && noteMap[e.note]) ?? null, e.text, e.reason, now),
     );
   }
+  // Kept tips a meal followed: credit, counted on Coach (D63).
+  const tipMap = JSON.parse(batch.tip_map ?? "{}") as Record<string, string>;
+  const followedIds = reply.followed.map((t) => tipMap[t]).filter(Boolean);
+  if (followedIds.length) {
+    stmts.push(
+      db
+        .prepare("UPDATE tips SET follows = follows + 1, last_followed_at = ?3 WHERE user_id = ?1 AND id IN (SELECT value FROM json_each(?2))")
+        .bind(userId, JSON.stringify(followedIds), now),
+    );
+  }
   // The habit tip, kept for the Coach screen (D62).
   if (reply.summary.suggestion) {
     stmts.push(
@@ -303,6 +317,7 @@ export async function importReply(
       questions: reply.questions,
       spellings: reply.spellings,
       note_edits: reply.note_edits.length,
+      followed: followedIds.length,
       summary: reply.summary,
     },
   };

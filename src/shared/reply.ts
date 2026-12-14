@@ -43,6 +43,7 @@ export type Reply = {
   asked: { topic: string; question: string; answer: string | null }[];
   questions: { topic: string; question: string }[]; // API path: asked of the user, answered later (D28)
   spellings: string[]; // words a transcript got wrong, spelled right (prompt/12, D60); [] before
+  followed: string[]; // habit labels a meal in the batch followed (prompt/14, D63); [] before
   note_edits: NoteEdit[]; // proposed notes, for the user to review (prompt/13, D62); [] before
   summary: { text: string; suggestion: string | null };
 };
@@ -66,6 +67,17 @@ export function cleanNoteEdits(raw: unknown): NoteEdit[] {
     if (out.length >= MAX_NOTE_EDITS) break;
   }
   return out;
+}
+
+// Habit labels ("T2"), deduplicated; anything else is dropped, never an error.
+export function cleanFollowed(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out = new Set<string>();
+  for (const v of raw) {
+    const label = typeof v === "string" ? v.trim().toUpperCase() : "";
+    if (/^T[1-9]\d*$/.test(label)) out.add(label);
+  }
+  return [...out].slice(0, 20);
 }
 
 // More than this is the model ignoring the cap of 2; keep a few as history, drop the rest.
@@ -234,6 +246,7 @@ export function validateReply(raw: unknown, batch: BatchFacts): { reply: Reply |
     questions,
     // Like "asked", a hint rather than data the estimates depend on: never an error.
     spellings: cleanSpellings(raw.spellings),
+    followed: cleanFollowed(raw.followed),
     note_edits: cleanNoteEdits(raw.note_edits),
     summary: { text: str(summary.text) ?? "", suggestion: placeholder(str(summary.suggestion)) },
   };
@@ -289,6 +302,7 @@ export const REPLY_JSON_SCHEMA = object({
   },
   questions: { type: "array", items: object({ topic: { type: "string" }, question: { type: "string" } }) },
   spellings: { type: "array", items: { type: "string" } },
+  followed: { type: "array", items: { type: "string" } },
   note_edits: { type: "array", items: object({ note: text, text: { type: "string" }, reason: text }) },
   summary: object({ text: { type: "string" }, suggestion: text }),
 });

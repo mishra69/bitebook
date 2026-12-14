@@ -380,3 +380,4 @@ code, .mono { overflow-wrap: anywhere; }
 .tip p { margin: 0 0 0.4rem; }
 .tip-foot { display: flex; align-items: center; gap: 0.5rem; }
 .tip-foot .push { margin-left: auto; display: flex; gap: 1rem; }
+.tip .followed { color: var(--good); margin: 0 0 0.4rem; }

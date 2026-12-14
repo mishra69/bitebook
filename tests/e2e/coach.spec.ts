@@ -6,6 +6,7 @@ test.describe.configure({ mode: "serial" });
 
 // D62: a reply's proposed notes wait for one-tap review; its habit tip goes to Coach.
 const realReply = JSON.parse(readFileSync(fixture("replies/real-2026-10-18.txt"), "utf8"));
+// Older than the 7-day trend, so these meals never move another test's numbers.
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
 
 async function clearPending(request: APIRequestContext) {
@@ -18,8 +19,8 @@ const noteBodies = async (request: APIRequestContext) =>
 test("proposed notes are added, replace their note, or get filled in with one tap; the tip lands in Coach", async ({ page, request }) => {
   await clearPending(request);
   expect((await request.post("/api/notes", { data: { body: "Coach test bowl is 400 ml." } })).status()).toBe(201);
-  const a = await seedMeal(request, `${daysAgo(1)}T12:00:00-06:00`, "coach A");
-  const b = await seedMeal(request, `${daysAgo(1)}T19:00:00-06:00`, "coach B");
+  const a = await seedMeal(request, `${daysAgo(61)}T12:00:00-06:00`, "coach A");
+  const b = await seedMeal(request, `${daysAgo(61)}T19:00:00-06:00`, "coach B");
   const batch = (await (await request.post("/api/batches", { data: { meal_ids: [a, b] } })).json()).batch;
   // The prompt labels notes so a reply can name the one to rewrite.
   const label = (batch.prompt as string).match(/\[(N\d+)\] Coach test bowl is 400 ml\./)![1];
@@ -87,8 +88,8 @@ test("proposed notes are added, replace their note, or get filled in with one ta
 test("a reply without a tip or note edits adds nothing to Coach or Memory", async ({ request }) => {
   await clearPending(request);
   const before = ((await (await request.get("/api/tips")).json()).tips as unknown[]).length;
-  const a = await seedMeal(request, `${daysAgo(2)}T12:00:00-06:00`, "coach C");
-  const b = await seedMeal(request, `${daysAgo(2)}T19:00:00-06:00`, "coach D");
+  const a = await seedMeal(request, `${daysAgo(62)}T12:00:00-06:00`, "coach C");
+  const b = await seedMeal(request, `${daysAgo(62)}T19:00:00-06:00`, "coach D");
   const batch = (await (await request.post("/api/batches", { data: { meal_ids: [a, b] } })).json()).batch;
   const reply = structuredClone(realReply);
   reply.batch_id = batch.id;
@@ -96,4 +97,24 @@ test("a reply without a tip or note edits adds nothing to Coach or Memory", asyn
   expect((await request.post(`/api/batches/${batch.id}/import`, { data: { reply: JSON.stringify(reply), model: "test model" } })).status()).toBe(200);
   expect(((await (await request.get("/api/tips")).json()).tips as unknown[]).length).toBe(before);
   expect((await (await request.get("/api/note-suggestions")).json()).suggestions).toEqual([]);
+});
+
+test("kept tips go into the prompt as habits, and a reply that credits one shows on Coach (D63)", async ({ page, request }) => {
+  await clearPending(request);
+  // The kept tip from the first test (prompt/14 lists only kept tips).
+  const kept = ((await (await request.get("/api/tips")).json()).tips as { id: string; body: string; status: string }[]).find((t) => t.body.startsWith("Coach test:"))!;
+  expect(kept.status).toBe("kept");
+  const a = await seedMeal(request, `${daysAgo(63)}T12:00:00-06:00`, "coach E");
+  const b = await seedMeal(request, `${daysAgo(63)}T19:00:00-06:00`, "coach F");
+  const batch = (await (await request.post("/api/batches", { data: { meal_ids: [a, b] } })).json()).batch;
+  const label = (batch.prompt as string).match(/\[(T\d+)\] Coach test: put the chips in a bowl/)![1];
+
+  const reply = structuredClone(realReply);
+  reply.batch_id = batch.id;
+  reply.followed = [label, "T99"]; // an unknown label is ignored
+  const res = await request.post(`/api/batches/${batch.id}/import`, { data: { reply: JSON.stringify(reply), model: "test model" } });
+  expect((await res.json()).followed).toBe(1);
+
+  await openApp(page, "#/coach");
+  await expect(page.locator(".tip", { hasText: "Coach test:" }).locator(".followed")).toContainText("Followed once");
 });

@@ -243,6 +243,7 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
       remembered?: { action: string; code: string; name: string }[];
       asked?: unknown[];
       note_edits?: number;
+      followed?: number;
     };
     diag("batch_import", { ms: Date.now() - started, status: res.status });
     if (!res.ok) return fail(data.errors ?? [`Import failed (${res.status}).`]);
@@ -255,6 +256,7 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
     if (data.skipped?.length) parts.push(`${data.skipped.length} skipped (they stay ready to analyze)`);
     if (data.asked?.length) parts.push(`${data.asked.length} question${data.asked.length === 1 ? "" : "s"} remembered`);
     if (data.remembered?.length) parts.push(`memory: ${data.remembered.map((r) => `${r.action} ${r.code} ${r.name}`).join(", ")}`);
+    if (data.followed) parts.push(`${data.followed} kept tip${data.followed === 1 ? "" : "s"} followed ✓`);
     if (data.note_edits) parts.push(`${data.note_edits} note${data.note_edits === 1 ? "" : "s"} to review below`);
     // "Importing…" until the batch has left the screen, not just until the server has it
     // (the same fix as "Creating…"): the button never comes back for a batch already in.

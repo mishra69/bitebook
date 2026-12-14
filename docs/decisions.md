@@ -930,3 +930,17 @@ was where it stalled. From `prompt/13` the two kinds are split:
 The 93 past suggestions were sorted once by hand-reading: 42 carry a habit tip (14 as
 written, 28 trimmed to their habit sentence) and went into Coach; the 51 that were only note
 requests were left out, being mostly stale.
+
+## D63 · 2026-12-14 · Kept tips go into every prompt, for credit only (builds on D62)
+
+The tips kept on Coach (5 at first, then 4 after the user removed a duplicate) are listed
+in each prompt as "Habits I'm working on" (`prompt/14`). The model doesn't suggest them
+again: the same chips tip had come up about five times because it couldn't see what it had
+already said. When a meal in the batch follows one, the summary says so in one sentence and
+the reply lists its label in `followed`; Coach counts these under the tip.
+
+Positive only, for now. The model says nothing about a kept tip that wasn't followed, and
+the prompt says the habits never change an estimate, so a model told about a goal isn't
+tempted to see it met. Reminders for tips that slip were designed (a `missed` field, at most
+one reminder per tip per 7 days, in place of the batch's new tip) and parked by the user as
+too much for now; see SPEC §11.

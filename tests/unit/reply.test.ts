@@ -146,3 +146,11 @@ describe("note edits and the habit tip (prompt/13, D62)", () => {
     expect(parse(edit((r) => (r.summary.suggestion = "<one habit tip, or null>"))).reply!.summary.suggestion).toBeNull();
   });
 });
+
+describe("habits followed (prompt/14, D63)", () => {
+  it("keeps habit labels, deduplicated, and drops anything else", () => {
+    expect(parse(edit((r) => (r.followed = ["T2", "t2", " T1 ", "N1", "T0", 3, "<T1>"]))).reply!.followed).toEqual(["T2", "T1"]);
+    expect(parse(edit((r) => (r.followed = "T1"))).reply!.followed).toEqual([]);
+    expect(parse(real).reply!.followed).toEqual([]);
+  });
+});

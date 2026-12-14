@@ -154,7 +154,8 @@ rows and files for good.
 > counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56);
 > `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58); `access`,
 > emails approved on the operator's page (0024, D59); `spellings`, voice notes' spelling
-> hints (0025, D60); `tips`, `note_suggestions` and `batches.note_map` (0026, D62).
+> hints (0025, D60); `tips`, `note_suggestions` and `batches.note_map` (0026, D62);
+> `tips.follows`, `tips.last_followed_at` and `batches.tip_map` (0027, D63).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
 **Ownership rule:** every table except `users`, `sign_in_attempts` and `access` (the operator's, D58, D59) has `user_id TEXT NOT NULL REFERENCES
@@ -234,7 +235,7 @@ downscale to about this size anyway, and the smaller files keep uploads cheap.
 > Once implemented, the prompt template file and reply validator are authoritative. Any
 > change bumps `prompt/N` or `bitebook.reply/N`. Old versions stay readable.
 
-### Prompt (`prompt/13`)
+### Prompt (`prompt/14`)
 
 Implemented in `src/shared/prompt.ts`, which is authoritative (template, digest line,
 trend, batch keys, photo file names); `tests/unit/prompt.test.ts` pins its shape. What the
@@ -277,6 +278,10 @@ code can't say:
   keeps which note each label meant (`batches.note_map`), so a reply's "N2" finds its note
   even if notes change before the import. The suggestion is asked for as one habit tip;
   note requests go into `note_edits` instead.
+- The tips the user kept on Coach are listed as "Habits I'm working on", labelled `[T1]`…
+  (`prompt/14`, D63; `batches.tip_map`). The model doesn't suggest them again, gives one
+  plain sentence of credit when a meal in the batch follows one, and never comments on a
+  habit that wasn't followed. The habits never change an estimate.
 
 ### Reply (`bitebook.reply/1`) and import
 
@@ -311,6 +316,9 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
   They're stored as suggestions and change nothing until the user taps (Analyze after the
   import, and Memory). An unknown label becomes a new note; malformed entries are dropped,
   never an error. The suggestion, when there is one, is also stored as a tip for Coach.
+- `followed` (prompt/14, D63): habit labels a meal followed. Each adds one to that tip's
+  count, which Coach shows under it ("Followed 3 times · last Dec 12"). Unknown labels are
+  ignored.
 - `fiber_g` is optional (D22): replies from before `prompt/7`, or from a model that leaves
   it out, still import, with fiber unknown.
 - `asked` is history, not data the estimates depend on, so it never fails an import: a
@@ -333,7 +341,8 @@ Still to check, then delete this section:
 
 - **Suggested notes and Coach (D62):** after the next batch, do note cards show under the
   summary on Analyze, and do Add, Replace and Fill in feel quick? Does Coach (avatar → Coach)
-  read well with 42 past tips, and are Keep and Dismiss easy to hit?
+  read well with 42 past tips, and are Keep and Dismiss easy to hit? After a batch where a
+  meal follows a kept tip, does the summary credit it, and does Coach show the count (D63)?
 - **Voice note spellings (D60):** after the next batch with a voice note, is the next
   transcript spelled right (isabgol, Buldak, namak pare)? Seeded with 15 words 2026-12-12.
 - **Rings, deficit chart, burn percentages (D55–D57):** on hold; the user has ideas for
@@ -398,7 +407,8 @@ then earlier days (each with its burn and deficit once Health has sent it) as on
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
 initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 days or month; daily charts; latest comment), Coach
-(every habit tip, newest first, the kept ones pinned on top, D62), Memory (suggested notes
+(every habit tip, newest first, the kept ones pinned on top with how often a meal followed
+them, D62, D63), Memory (suggested notes
 first, then notes, foods, spellings, questions) and Settings (goals among them), each with
 "← Meals"; tapping "Bitebook" also goes home. Other screens: Meal detail (analyses,
 questions, corrections) and Analyze (the chat handoff, reached from Meals and Trends).
@@ -408,7 +418,7 @@ the running total.
 
 ## 11. Build order
 
-> **Tier:** Plan · **Verified:** 2026-12-09 · **Expires:** 2027-03-09
+> **Tier:** Plan · **Verified:** 2026-12-14 · **Expires:** 2027-03-14
 
 *Steps 1–5 are built, plus questions (D18), per-photo times and draft auto-save (D19),
 voice notes (D21), fiber (D22), missed meals without a photo (D24), reminders (D25), the
@@ -479,6 +489,11 @@ about 2,600 input tokens per photo):
   so it's asked for on install and never shared. Settings then shows the key, the link and
   the 11:45 PM automation step, and the build steps go. The user's earlier shared link holds
   their live key, so make a new key when this ships.
+- **Reminders for kept tips that slip** (added 2026-12-14, parked by the user for being too
+  much for now; D63). Designed: a `missed` reply field, set only when a tip clearly applied
+  in the batch and wasn't followed; the prompt shows each habit's record (followed, missed,
+  last reminded); a reminder only when it was missed in this batch and not reminded in the
+  last 7 days, one line, taking the place of that batch's new tip.
 - **Search** (added 2026-11-07). A search icon in the header; every word must match, across
   each meal's newest description, its note and its voice transcripts, plus remembered
   foods by name (those listed first, with their saved values). Mockups:
