@@ -53,7 +53,7 @@ describe("buildPrompt", () => {
   it("shows empty memory as dashes, lists meals with their photo files, and asks for the reply format", () => {
     const p = buildPrompt(base);
     expect(p).toContain("Batch: 01BATCH");
-    expect(p).toContain("Notes: —");
+    expect(p).toMatch(/Notes \(my own, labelled so you can refer to them\):\n—/);
     expect(p).toContain("Remembered foods (codes stay the same across batches):\n—");
     expect(p).toContain("Last 7 days: nothing analyzed yet");
     expect(p).toContain(
@@ -62,7 +62,8 @@ describe("buildPrompt", () => {
     expect(p).toContain("Photos taken several minutes apart are\n   additional servings");
     expect(p).toContain('"schema": "bitebook.reply/1"');
     expect(p).toContain('"batch_id": "01BATCH"');
-    expect(p).toContain("suggest I add it to my notes in Bitebook");
+    expect(p).toContain("in \"note_edits\" (usually [])"); // prompt/13: notes come back for review (D62)
+    expect(p).toContain("one practical habit tip");
     expect(p).toContain('Set "model" to your own model name and version');
     expect(p).toContain('"model": "<your model name and version, as you know it, or null>"');
     expect(p).toContain("Questions already asked (don't ask these again; use the answers):\n—");
@@ -82,7 +83,7 @@ describe("buildPrompt", () => {
       digest,
       trend: { days: 3, kcal: 1800, protein_g: 70, fiber_g: null },
     });
-    expect(p).toContain("Notes: My usual bowl is 400 ml.\n");
+    expect(p).toContain("refer to them):\n[N1] My usual bowl is 400 ml.\n\nRemembered"); // blank notes dropped (prompt/13)
     expect(p).toContain("[F1] Mission whole wheat tortilla · 1 tortilla (45 g) · 130 kcal · P4 C22 F3.5");
     expect(p.match(/· dal tadka with 2 rotis ·/g)).toHaveLength(150);
     expect(p).toContain("Last 7 days: 3 days logged · avg 1800 kcal/day · protein 70 g/day");

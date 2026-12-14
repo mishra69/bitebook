@@ -911,3 +911,22 @@ with no question waiting and nothing queued). The data backs the shorter wait: a
 analyzed meals, all 5 re-estimates came within 30 minutes of the one before, and none came
 later. The user also saves a meal only once seconds and dessert are in, so late changes are
 rarer still. A meal re-estimated after it was sent keeps its old numbers in Health, as before.
+
+## D62 · 2026-12-14 · Suggested notes are one tap to save; habit tips are kept for a Coach screen
+
+Of 93 replies' suggestions, about two-thirds asked the user to add something to their notes,
+yet only 3 notes existed and none had changed since Nov 12: copying text into Memory by hand
+was where it stalled. From `prompt/13` the two kinds are split:
+
+- **`note_edits`:** the reply writes the whole note as it should read, new or rewriting a
+  labelled one (`N2`), with `___` where only the user knows the value. Nothing is automatic:
+  each shows as a card (after the import on Analyze, and in Memory) with Add or Replace,
+  Edit first, and Dismiss; one with a blank only offers Fill in. Fully automatic notes were
+  rejected because notes steer every later estimate, and a wrong one would go unnoticed.
+- **`suggestion`:** one habit tip (a swap, a portion, an addition), or null. Every tip is
+  stored and listed on a new Coach screen, newest first; Keep pins one, Dismiss hides it
+  (with Undo). This is the start of coaching: later, kept tips can go into the prompt.
+
+The 93 past suggestions were sorted once by hand-reading: 42 carry a habit tip (14 as
+written, 28 trimmed to their habit sentence) and went into Coach; the 51 that were only note
+requests were left out, being mostly stale.

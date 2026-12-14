@@ -72,7 +72,7 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   await expect(page.locator("nav")).toHaveCount(0);
   const account = page.getByRole("button", { name: "Account" });
   await account.click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Trends", "Memory", "Settings"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Trends", "Coach", "Memory", "Settings"]);
   await page.getByRole("menuitem", { name: "Memory" }).click();
   await expect(page.locator(".memory")).toBeVisible();
   await page.getByRole("link", { name: "← Meals" }).click();

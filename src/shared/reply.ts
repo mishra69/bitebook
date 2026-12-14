@@ -1,7 +1,7 @@
 // Parsing and validating a pasted (or API) reply (docs/SPEC.md §6, bitebook.reply/1). This
 // file is authoritative for the reply contract. Validation is all-or-nothing: any error
 // means nothing is stored.
-import { MAX_QUESTIONS, REPLY_SCHEMA } from "./prompt";
+import { MAX_NOTE_EDITS, MAX_QUESTIONS, REPLY_SCHEMA } from "./prompt";
 import { cleanSpellings } from "./spellings";
 
 export const CONFIDENCES = ["low", "medium", "high"] as const;
@@ -43,8 +43,30 @@ export type Reply = {
   asked: { topic: string; question: string; answer: string | null }[];
   questions: { topic: string; question: string }[]; // API path: asked of the user, answered later (D28)
   spellings: string[]; // words a transcript got wrong, spelled right (prompt/12, D60); [] before
+  note_edits: NoteEdit[]; // proposed notes, for the user to review (prompt/13, D62); [] before
   summary: { text: string; suggestion: string | null };
 };
+
+// A note the reply proposes: a new one (note null) or a rewrite of a labelled one ("N2").
+export type NoteEdit = { note: string | null; text: string; reason: string | null };
+const MAX_NOTE_LENGTH = 2000; // as the notes API allows
+
+// Like spellings, a proposal for the user rather than data the estimates depend on, so a
+// malformed one is dropped, never an error. Sample placeholders ("<…>") are dropped too.
+export function cleanNoteEdits(raw: unknown): NoteEdit[] {
+  if (!Array.isArray(raw)) return [];
+  const out: NoteEdit[] = [];
+  for (const e of raw) {
+    if (!isObj(e)) continue;
+    const t = str(e.text);
+    if (!t || t.startsWith("<") || t.length > MAX_NOTE_LENGTH) continue;
+    const label = str(e.note)?.toUpperCase() ?? null;
+    if (out.some((x) => x.text === t)) continue;
+    out.push({ note: label && /^N[1-9]\d*$/.test(label) ? label : null, text: t, reason: str(e.reason) });
+    if (out.length >= MAX_NOTE_EDITS) break;
+  }
+  return out;
+}
 
 // More than this is the model ignoring the cap of 2; keep a few as history, drop the rest.
 const MAX_ASKED_KEPT = 5;
@@ -82,6 +104,8 @@ export function extractJson(text: string): unknown {
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : null);
+// The sample's "<…>" copied back, or empty: no value.
+const placeholder = (v: string | null) => (v && !v.startsWith("<") ? v : null);
 
 // The reply's "model" field, if it's a usable name. Never an error: it's a hint.
 export function selfReportedModel(raw: unknown): string | null {
@@ -210,7 +234,8 @@ export function validateReply(raw: unknown, batch: BatchFacts): { reply: Reply |
     questions,
     // Like "asked", a hint rather than data the estimates depend on: never an error.
     spellings: cleanSpellings(raw.spellings),
-    summary: { text: str(summary.text) ?? "", suggestion: str(summary.suggestion) },
+    note_edits: cleanNoteEdits(raw.note_edits),
+    summary: { text: str(summary.text) ?? "", suggestion: placeholder(str(summary.suggestion)) },
   };
   return errors.length ? { reply: null, errors } : { reply, errors };
 }
@@ -264,5 +289,6 @@ export const REPLY_JSON_SCHEMA = object({
   },
   questions: { type: "array", items: object({ topic: { type: "string" }, question: { type: "string" } }) },
   spellings: { type: "array", items: { type: "string" } },
+  note_edits: { type: "array", items: object({ note: text, text: { type: "string" }, reason: text }) },
   summary: object({ text: { type: "string" }, suggestion: text }),
 });

@@ -4,6 +4,7 @@ import { batches } from "./batches";
 import { diag } from "./diag";
 import { meals } from "./meals";
 import { memory } from "./memory";
+import { coach } from "./coach";
 import { purgeDeleted } from "./purge";
 export { UserClock } from "./clock";
 import { push } from "./push";
@@ -40,6 +41,7 @@ api.get("/health", async (c) => {
 api.route("/", meals);
 api.route("/", batches);
 api.route("/", memory);
+api.route("/", coach);
 api.route("/", diag);
 api.route("/", push);
 api.route("/", analysis);

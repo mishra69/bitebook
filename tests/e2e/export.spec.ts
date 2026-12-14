@@ -85,7 +85,7 @@ test("the prompt carries notes, remembered foods, the 30-day digest and the tren
   const res = await request.post("/api/batches", { data: { meal_ids: [meal] } });
   expect(res.status()).toBe(201);
   const { prompt } = (await res.json()).batch;
-  expect(prompt).toContain("Notes: My usual bowl is 400 ml.");
+  expect(prompt).toContain("[N1] My usual bowl is 400 ml."); // labelled since prompt/13 (D62)
   expect(prompt).toContain("[F1] Mission whole wheat tortilla · 1 tortilla (45 g) · 130 kcal · P4 C22 F3.5");
   expect(prompt).toMatch(/19:30 dinner · dal tadka with 2 rotis · ~550 kcal · P20 C75 F18 \[F1\]/);
   expect(prompt).toContain("Last 7 days: 1 day logged · avg 550 kcal/day · protein 20 g/day");

@@ -9,6 +9,7 @@ import {
   batchKey,
   buildPrompt,
   computeTrend,
+  noteLabel,
   photoFileName,
   type AskedQuestion,
   type DigestEntry,
@@ -93,7 +94,7 @@ export async function buildBatch(
   }
 
   const [notes, foods, digest, asked] = await Promise.all([
-    env.DB.prepare("SELECT body FROM notes WHERE user_id = ?1 ORDER BY created_at").bind(userId).all<{ body: string }>(),
+    env.DB.prepare("SELECT id, body FROM notes WHERE user_id = ?1 ORDER BY created_at").bind(userId).all<{ id: string; body: string }>(),
     env.DB.prepare(
       "SELECT code, name, serving, kcal, protein_g, carbs_g, fat_g, fiber_g FROM foods WHERE user_id = ?1 AND status = 'active' ORDER BY CAST(substr(code, 2) AS INTEGER)",
     )
@@ -109,11 +110,14 @@ export async function buildBatch(
 
   const id = ulid();
   const keyMap = Object.fromEntries(meals.map((m, i) => [batchKey(i), m.id]));
+  // The prompt labels notes N1, N2… in this order, skipping blank ones as buildPrompt does.
+  const shownNotes = notes.results.filter((n) => n.body.trim());
+  const noteMap = Object.fromEntries(shownNotes.map((n, i) => [noteLabel(i), n.id]));
   const prompt = buildPrompt({
     batchId: id,
     channel: opts.channel,
     revision: opts.revision,
-    notes: notes.results.map((n) => n.body),
+    notes: shownNotes.map((n) => n.body),
     foods: foods.results,
     digest,
     trend: computeTrend(digest, Date.now()),
@@ -121,10 +125,10 @@ export async function buildBatch(
     meals: meals.map((m, i) => ({ key: batchKey(i), ...m, voices: voices.get(m.id) ?? [] })),
   });
   await env.DB.prepare(
-    `INSERT INTO batches (id, user_id, created_at, prompt_version, prompt_text, key_map, active_codes, channel)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+    `INSERT INTO batches (id, user_id, created_at, prompt_version, prompt_text, key_map, active_codes, channel, note_map)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
   )
-    .bind(id, userId, new Date().toISOString(), PROMPT_VERSION, prompt, JSON.stringify(keyMap), JSON.stringify(foods.results.map((f) => f.code)), opts.channel)
+    .bind(id, userId, new Date().toISOString(), PROMPT_VERSION, prompt, JSON.stringify(keyMap), JSON.stringify(foods.results.map((f) => f.code)), opts.channel, JSON.stringify(noteMap))
     .run();
   return id;
 }
@@ -165,9 +169,9 @@ export async function importReply(
   usage?: RunUsage, // API path: what the run cost
 ): Promise<{ status: 200 | 404 | 409 | 422; body: Record<string, unknown> }> {
   const batch = await db
-    .prepare("SELECT id, status, channel, prompt_version, key_map, active_codes FROM batches WHERE id = ?1 AND user_id = ?2")
+    .prepare("SELECT id, status, channel, prompt_version, key_map, active_codes, note_map FROM batches WHERE id = ?1 AND user_id = ?2")
     .bind(batchId, userId)
-    .first<{ id: string; status: string; channel: "chat" | "api"; prompt_version: string; key_map: string; active_codes: string }>();
+    .first<{ id: string; status: string; channel: "chat" | "api"; prompt_version: string; key_map: string; active_codes: string; note_map: string | null }>();
   if (!batch) return { status: 404, body: { errors: ["This batch doesn't exist."] } };
   if (batch.status !== "open") return { status: 409, body: { errors: [`This batch is already ${batch.status}.`] } };
   const keyMap = JSON.parse(batch.key_map) as Record<string, string>;
@@ -261,6 +265,21 @@ export async function importReply(
         .bind(userId, word, now),
     );
   }
+  // Notes it proposes wait for the user's review; a label it got wrong becomes a new note (D62).
+  const noteMap = JSON.parse(batch.note_map ?? "{}") as Record<string, string>;
+  for (const e of reply.note_edits) {
+    stmts.push(
+      db
+        .prepare("INSERT INTO note_suggestions (id, user_id, batch_id, note_id, body, reason, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")
+        .bind(ulid(), userId, batch.id, (e.note && noteMap[e.note]) ?? null, e.text, e.reason, now),
+    );
+  }
+  // The habit tip, kept for the Coach screen (D62).
+  if (reply.summary.suggestion) {
+    stmts.push(
+      db.prepare("INSERT INTO tips (id, user_id, batch_id, body, created_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(ulid(), userId, batch.id, reply.summary.suggestion, now),
+    );
+  }
   stmts.push(
     db
       .prepare(
@@ -283,6 +302,7 @@ export async function importReply(
       asked: reply.asked,
       questions: reply.questions,
       spellings: reply.spellings,
+      note_edits: reply.note_edits.length,
       summary: reply.summary,
     },
   };

@@ -4,6 +4,7 @@ import { Capture } from "./Capture";
 import { MealDetail } from "./MealDetail";
 import { MealList } from "./MealList";
 import { Memory } from "./Memory";
+import { Coach } from "./Coach";
 import { ReminderOffer } from "./Reminders";
 import { Settings } from "./Settings";
 import { TodayPanel } from "./TodayPanel";
@@ -128,6 +129,7 @@ export function App() {
           {route.name === "trends" && <Trends />}
           {route.name === "analyze" && <Analyze />}
           {route.name === "memory" && <Memory />}
+          {route.name === "coach" && <Coach />}
           {route.name === "settings" && <Settings email={user.email} onSignOut={signOut} />}
           {route.name === "admin" && <Admin />}
           {route.name === "meal" && <MealDetail id={route.id} />}
@@ -142,7 +144,7 @@ export function App() {
 // The screens behind the avatar (D37, D41): Meals is the app; these are visited now and then.
 // Apple Health draws the long-term charts for most people; Trends stays for those without
 // the Shortcut.
-const MENU_ROUTES: string[] = ["trends", "memory", "settings", "admin"];
+const MENU_ROUTES: string[] = ["trends", "coach", "memory", "settings", "admin"];
 
 function AccountMenu({ email, picture, active }: { email: string; picture: string | null; active: boolean }) {
   const [open, setOpen] = useState(false);
@@ -179,6 +181,7 @@ function AccountMenu({ email, picture, active }: { email: string; picture: strin
         <div class="account-menu" role="menu">
           <p class="muted small">{email}</p>
           <a role="menuitem" href="#/trends">Trends</a>
+          <a role="menuitem" href="#/coach">Coach</a>
           <a role="menuitem" href="#/memory">Memory</a>
           <a role="menuitem" href="#/settings">Settings</a>
         </div>

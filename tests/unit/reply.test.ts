@@ -115,3 +115,34 @@ describe("asked questions (prompt/4)", () => {
     expect(parse(edit((r) => (r.asked = many))).reply!.asked).toHaveLength(5);
   });
 });
+
+describe("note edits and the habit tip (prompt/13, D62)", () => {
+  it("keeps new notes and rewrites of labelled ones, and never fails a reply over them", () => {
+    const { reply, errors } = parse(edit((r) => {
+      r.note_edits = [
+        { note: null, text: "Hummus dip bowl, full = ¼ cup (~140 kcal)", reason: "You measured it." },
+        { note: "n2", text: "Shake: ⅔ cup mango lassi, 1 tsp isabgol", reason: null },
+        { note: "<N2 to rewrite that note, or null for a new one>", text: "<the whole note, as it should read>", reason: "<why>" },
+        { note: "notes", text: "Ice cream: ___ brand, 1 cup" },
+        { text: "" },
+        "not an object",
+        { note: null, text: "Hummus dip bowl, full = ¼ cup (~140 kcal)" }, // a repeat
+      ];
+    }));
+    expect(errors).toEqual([]);
+    expect(reply!.note_edits).toEqual([
+      { note: null, text: "Hummus dip bowl, full = ¼ cup (~140 kcal)", reason: "You measured it." },
+      { note: "N2", text: "Shake: ⅔ cup mango lassi, 1 tsp isabgol", reason: null },
+      { note: null, text: "Ice cream: ___ brand, 1 cup", reason: null }, // an unknown label becomes a new note
+    ]);
+    expect(parse(edit((r) => (r.note_edits = "nope"))).reply!.note_edits).toEqual([]);
+    expect(parse(real).reply!.note_edits).toEqual([]); // replies before prompt/13
+  });
+  it("caps note edits at three", () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({ note: null, text: `note ${i}` }));
+    expect(parse(edit((r) => (r.note_edits = many))).reply!.note_edits).toHaveLength(3);
+  });
+  it("reads a copied placeholder suggestion as none", () => {
+    expect(parse(edit((r) => (r.summary.suggestion = "<one habit tip, or null>"))).reply!.summary.suggestion).toBeNull();
+  });
+});

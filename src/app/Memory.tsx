@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { showToast } from "./lib/notify";
+import { NoteSuggestions } from "./NoteSuggestions";
 
 type Note = { id: string; body: string };
 type Question = { id: string; topic: string; question: string; answer: string | null; created_at: string };
@@ -70,6 +71,7 @@ export function Memory() {
 
   return (
     <section class="memory" aria-label="Memory">
+      <NoteSuggestions onChanged={load} />
       <h2 class="section-title">Notes</h2>
       <p class="muted small">
         Every analysis sees these. Useful: goals, your usual portions, recipes you make often (e.g. what goes into your lassi

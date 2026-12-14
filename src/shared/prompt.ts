@@ -15,12 +15,21 @@ import type { MealType } from "./meals";
 // are answered in the app; a revision carries the earlier estimate and the user's words.
 // prompt/11 (2026-11-01): up to five voice notes per meal, in order with their times (D46).
 // prompt/12 (2026-12-12): words a voice note's transcript got wrong, spelled right (D60).
-export const PROMPT_VERSION = "prompt/12";
+// prompt/13 (2026-12-14): notes are labelled N1, N2…; note changes come back as
+// "note_edits" for the user to review; the suggestion is a habit tip only (D62).
+export const PROMPT_VERSION = "prompt/13";
 export const MAX_QUESTIONS = 2;
 export const ASKED_MAX_LINES = 60;
 export const REPLY_SCHEMA = "bitebook.reply/1";
 export const DIGEST_DAYS = 30;
 export const DIGEST_MAX_LINES = 150;
+export const MAX_NOTE_EDITS = 3;
+// Where a proposed note needs something only the user knows (a brand, a label value).
+export const NOTE_BLANK = "___";
+
+// Notes as a prompt shows them: labelled N1, N2… in the order written, so a reply can say
+// which one to change. The batch keeps the labels' note ids (batches.note_map).
+export const noteLabel = (i: number) => `N${i + 1}`;
 
 export type RememberedFood = {
   code: string;
@@ -164,7 +173,8 @@ export const REPLY_EXAMPLE = {
   // A neutral sample, so it can't be mistaken for a real question already asked.
   asked: [{ topic: "<short topic>", question: "<the question you asked>", answer: "<my answer, or null>" }],
   spellings: [] as string[],
-  summary: { text: "…", suggestion: "…" },
+  note_edits: [{ note: "<N2 to rewrite that note, or null for a new one>", text: "<the whole note, as it should read>", reason: "<why it helps>" }],
+  summary: { text: "…", suggestion: "<one habit tip, or null>" },
 };
 
 export type PromptInput = {
@@ -187,6 +197,7 @@ export function askedLine(q: AskedQuestion): string {
 
 export function buildPrompt(p: PromptInput): string {
   const api = p.channel === "api";
+  // Labels follow this order; buildBatch maps them to note ids the same way.
   const notes = p.notes.map((n) => n.trim()).filter(Boolean);
   const digest = p.digest.slice(0, DIGEST_MAX_LINES);
   const asked = p.asked.slice(0, ASKED_MAX_LINES);
@@ -214,7 +225,8 @@ export function buildPrompt(p: PromptInput): string {
 estimates are the goal; precision isn't. Batch: ${p.batchId}
 
 ## What you know about me (from my app)
-Notes: ${notes.length ? notes.join("\n") : "—"}
+Notes (my own, labelled so you can refer to them):
+${notes.length ? notes.map((n, i) => `[${noteLabel(i)}] ${n}`).join("\n") : "—"}
 
 Remembered foods (codes stay the same across batches):
 ${p.foods.length ? p.foods.map(foodLine).join("\n") : "—"}
@@ -256,10 +268,16 @@ ${api ? API_QUESTIONS : CHAT_QUESTIONS}
    dish recurring in the last ${DIGEST_DAYS} days; update one whose values look off; retire one I
    seem to have stopped eating. "add" has code null; "update" and "retire" use an
    existing code. Only list changes. Most batches need none, so remember is often [].
-3. Two or three sentences on this batch, with one practical suggestion. If knowing
-   something would make future estimates better (a recipe I make often, my usual
-   portion), suggest I add it to my notes in Bitebook: you can't save notes yourself,
-   and every future batch sees them.
+3. Two or three sentences on this batch, and in "suggestion" one practical habit tip: a
+   swap, a portion, something to add (e.g. "put the chips in a bowl and put the bag
+   away"). Make it specific to what I ate, don't repeat a tip you'd expect I've had
+   recently, and use null if nothing is worth saying. Don't ask me to add notes there.
+4. Notes to add or change, in "note_edits" (usually []). When knowing something would
+   make future estimates better (a recipe I make often, my usual portion, a label), write
+   the whole note as it should read: "note": null for a new note, or a label like "N2" to
+   rewrite that note (keep what still holds in it). If it needs something only I know,
+   like a brand or a label value, put ${NOTE_BLANK} where it goes. At most ${MAX_NOTE_EDITS}; I review each
+   one before it's saved, so propose only notes worth keeping.
 
 ${api ? apiReplyFormat(p.batchId) : chatReplyFormat(p.batchId)}`;
 }
@@ -309,8 +327,8 @@ Your final reply has two parts, and nothing else:
 1. A readable copy of everything in the JSON, for checking on a phone. Not a summary:
    every meal with every value (description, kcal, protein, carbs, fat, fiber,
    confidence, foods used, comment, or why it was skipped), every remembered-food change
-   with its values and reason, the questions and answers, any spellings, and the summary
-   and suggestion. Use short lines and plain Markdown (a heading or bold line per meal,
+   with its values and reason, the questions and answers, any spellings, every note
+   edit with its reason, and the summary and suggestion. Use short lines and plain Markdown (a heading or bold line per meal,
    then short lines); no tables and no code blocks.
 2. One JSON code block, with exactly the same content, in exactly this format:
 \`\`\`json

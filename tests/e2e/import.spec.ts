@@ -158,10 +158,9 @@ test("remembered foods and notes carry into the next batch's prompt, and can be 
 
   const c = await seedMeal(request, `${daysAgo(1)}T09:00:00-06:00`, "memory C");
   let prompt = (await (await request.post("/api/batches", { data: { meal_ids: [c] } })).json()).batch.prompt as string;
-  expect(prompt).toMatch(/Notes: [^]*My lassi shake: 1 cup 2% yogurt, 1 banana, 1 scoop whey\./);
+  expect(prompt).toMatch(/Notes \(my own[^]*\[N\d+\] My lassi shake: 1 cup 2% yogurt, 1 banana, 1 scoop whey\./); // labelled for note_edits (D62)
   expect(prompt).toContain(`[${code}] usual lassi shake · 16 oz · 460 kcal · P32 C65 F8 fiber 6`);
   expect(prompt).toContain("tomato-cream curry with chicken or paneer cubes, no rice · ~400 kcal"); // digest of meal A
-  expect(prompt).toContain("suggest I add it to my notes in Bitebook");
 
   // A reply that uses the food counts toward its "last used" (the cleanup assessment's data).
   const cBatch = (await (await request.get("/api/batches?status=open")).json()).batches[0].id;

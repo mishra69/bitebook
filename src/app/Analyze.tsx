@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
+import { NoteSuggestions } from "./NoteSuggestions";
 import type { Meal } from "../shared/meals";
 import { extractJson, selfReportedModel } from "../shared/reply";
 import { NoPhoto, mealLabel } from "./MealRow";
@@ -128,6 +129,7 @@ export function Analyze() {
         <BatchCard key={b.id} batch={b} onAbandon={() => abandon(b.id)} onImported={load} />
       ))}
       {last?.summary && open.length === 0 && <LastSummary batch={last} />}
+      {open.length === 0 && <NoteSuggestions />}
       <h2 class="section-title">Ready to analyze</h2>
       {pending.length === 0 ? (
         <p class="muted">{open.length ? "Every saved meal is in a batch." : "No meals waiting. New meals show up here once they're saved."}</p>
@@ -240,6 +242,7 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
       skipped?: { key: string }[];
       remembered?: { action: string; code: string; name: string }[];
       asked?: unknown[];
+      note_edits?: number;
     };
     diag("batch_import", { ms: Date.now() - started, status: res.status });
     if (!res.ok) return fail(data.errors ?? [`Import failed (${res.status}).`]);
@@ -252,6 +255,7 @@ function ImportBox({ batchId, onImported }: { batchId: string; onImported: () =>
     if (data.skipped?.length) parts.push(`${data.skipped.length} skipped (they stay ready to analyze)`);
     if (data.asked?.length) parts.push(`${data.asked.length} question${data.asked.length === 1 ? "" : "s"} remembered`);
     if (data.remembered?.length) parts.push(`memory: ${data.remembered.map((r) => `${r.action} ${r.code} ${r.name}`).join(", ")}`);
+    if (data.note_edits) parts.push(`${data.note_edits} note${data.note_edits === 1 ? "" : "s"} to review below`);
     // "Importing…" until the batch has left the screen, not just until the server has it
     // (the same fix as "Creating…"): the button never comes back for a batch already in.
     const shown = Date.now();

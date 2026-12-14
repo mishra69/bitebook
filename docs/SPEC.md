@@ -138,7 +138,7 @@ rows and files for good.
 
 ## 4. Data model (D1)
 
-> **Tier:** Contract · **Verified:** 2026-12-09 · **Expires:** 2027-06-09
+> **Tier:** Contract · **Verified:** 2026-12-14 · **Expires:** 2027-06-14
 >
 > Once a table exists in `migrations/`, the migration is authoritative. Reduce its part
 > of this section to the reasoning behind it. Implemented so far: `users` (0001, rebuilt in 0002), `meals` and `photos` (0003),
@@ -154,7 +154,7 @@ rows and files for good.
 > counts (0021, D55); `users.goal_*`, the rings' daily goals (0022, D56);
 > `sign_in_attempts`, refused and first sign-ins for the operator (0023, D58); `access`,
 > emails approved on the operator's page (0024, D59); `spellings`, voice notes' spelling
-> hints (0025, D60).
+> hints (0025, D60); `tips`, `note_suggestions` and `batches.note_map` (0026, D62).
 > (`meals.kind` came in 0004 and went in 0005, D15.)
 
 **Ownership rule:** every table except `users`, `sign_in_attempts` and `access` (the operator's, D58, D59) has `user_id TEXT NOT NULL REFERENCES
@@ -229,12 +229,12 @@ downscale to about this size anyway, and the smaller files keep uploads cheap.
 
 ## 6. Prompt and reply contract
 
-> **Tier:** Contract · **Verified:** 2026-12-12 · **Expires:** 2027-06-12
+> **Tier:** Contract · **Verified:** 2026-12-14 · **Expires:** 2027-06-14
 >
 > Once implemented, the prompt template file and reply validator are authoritative. Any
 > change bumps `prompt/N` or `bitebook.reply/N`. Old versions stay readable.
 
-### Prompt (`prompt/12`)
+### Prompt (`prompt/13`)
 
 Implemented in `src/shared/prompt.ts`, which is authoritative (template, digest line,
 trend, batch keys, photo file names); `tests/unit/prompt.test.ts` pins its shape. What the
@@ -273,6 +273,10 @@ code can't say:
   Markdown lines a phone can show without sideways scrolling, then the JSON block (D26).
 - Estimates include fiber since `prompt/7`: per meal, per remembered food, and as a daily
   average in the trend (D22).
+- Notes are labelled `[N1]`, `[N2]`… in the order written (`prompt/13`, D62), and the batch
+  keeps which note each label meant (`batches.note_map`), so a reply's "N2" finds its note
+  even if notes change before the import. The suggestion is asked for as one habit tip;
+  note requests go into `note_edits` instead.
 
 ### Reply (`bitebook.reply/1`) and import
 
@@ -302,6 +306,11 @@ against the first real reply (`tests/fixtures/replies/`). What the code can't sa
 - `spellings` (prompt/12): words a voice note's transcript got wrong, spelled right. They
   become the hint Whisper gets for later notes; malformed entries are dropped, never an
   error (D60).
+- `note_edits` (prompt/13, D62): up to three notes, each the whole text as it should read,
+  new (`note: null`) or rewriting a labelled note. `___` marks a value only the user knows.
+  They're stored as suggestions and change nothing until the user taps (Analyze after the
+  import, and Memory). An unknown label becomes a new note; malformed entries are dropped,
+  never an error. The suggestion, when there is one, is also stored as a tip for Coach.
 - `fiber_g` is optional (D22): replies from before `prompt/7`, or from a model that leaves
   it out, still import, with fiber unknown.
 - `asked` is history, not data the estimates depend on, so it never fails an import: a
@@ -322,6 +331,9 @@ launches of the home-screen app; nothing in the app can change that.
 
 Still to check, then delete this section:
 
+- **Suggested notes and Coach (D62):** after the next batch, do note cards show under the
+  summary on Analyze, and do Add, Replace and Fill in feel quick? Does Coach (avatar → Coach)
+  read well with 42 past tips, and are Keep and Dismiss easy to hit?
 - **Voice note spellings (D60):** after the next batch with a voice note, is the next
   transcript spelled right (isabgol, Buldak, namak pare)? Seeded with 15 words 2026-12-12.
 - **Rings, deficit chart, burn percentages (D55–D57):** on hold; the user has ideas for
@@ -378,14 +390,16 @@ easy enough for family members.
 
 ## 10. Screens
 
-> **Tier:** Plan · **Verified:** 2026-12-09 · **Expires:** 2027-03-09
+> **Tier:** Plan · **Verified:** 2026-12-14 · **Expires:** 2027-03-14
 
 Built (`src/app/`): no tabs. The home screen is Meals (capture, questions waiting,
 running total, chat-waiting card, the last 7 days and today in rings (D56), today's meals,
 then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
-initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 days or month; daily charts; latest comment), Memory and Settings (goals among them), each with
+initial) opens Trends (a month of rings, tap a day; the net deficit by day, 7 days or month; daily charts; latest comment), Coach
+(every habit tip, newest first, the kept ones pinned on top, D62), Memory (suggested notes
+first, then notes, foods, spellings, questions) and Settings (goals among them), each with
 "← Meals"; tapping "Bitebook" also goes home. Other screens: Meal detail (analyses,
 questions, corrections) and Analyze (the chat handoff, reached from Meals and Trends).
 Signed out, the screen is just the icon, the name and the Google button, centered.
