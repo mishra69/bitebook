@@ -147,6 +147,11 @@ test("the Shortcut sends each day's burn, and Meals shows burn and deficit", asy
   await expect(view.locator(".energy-chart .line.burned")).toHaveCount(1);
   await view.getByRole("radio", { name: "Year" }).click();
   await expect(view.locator(".deficit-chart text").filter({ hasText: /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/ })).toHaveCount(12);
+  // This month opens as the 4 weeks to today, each bar a week's sum (D65).
+  await view.locator(".chart-plot").first().press("ArrowRight");
+  await view.getByRole("button", { name: /by week ›$/ }).click();
+  await expect(view.getByRole("radio", { name: "4 weeks" })).toHaveAttribute("aria-checked", "true");
+  await expect(view.locator(".deficit-chart text")).toHaveCount(4);
   await request.put("/api/goals", { data: { deficit_kcal: 500, protein_g: 130, fiber_g: 30 } });
   await request.put("/api/apple-health/burn-pct", { data: { active: 100, resting: 100 } });
 });

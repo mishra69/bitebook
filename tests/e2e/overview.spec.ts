@@ -111,7 +111,7 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   await page.mouse.move(box.x + box.width - 2, box.y + box.height - 30);
   await page.mouse.down();
   const tip = page.locator(".chart-tip.is-on");
-  await expect(tip).toContainText(/ g[\s\S]*(Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d+\/\d+/); // the right edge is today, which has meals
+  await expect(tip).toContainText(/\d+\/\d+ – \d+\/\d+ · \d+ days/); // 4 weeks: a bar is a week (D65)
   await page.mouse.move(box.x + 4, box.y + box.height - 30, { steps: 5 });
   await page.mouse.move(box.x + box.width - 2, box.y + box.height - 30, { steps: 5 });
   await page.mouse.up();
@@ -121,7 +121,11 @@ test("Trends charts a nutrient per day, shows the latest comment, and links to t
   expect(t.y).toBeGreaterThanOrEqual(box.y - 0.5);
   await expect(plot).toHaveCSS("touch-action", "none");
   await page.locator("details summary").click();
-  await expect(page.locator(".trend-table tbody tr")).toHaveCount(28);
+  await expect(page.locator(".trend-table tbody tr")).toHaveCount(4);
+  // A week bar opens into its days; tapping only reads it.
+  await page.getByRole("button", { name: /by day ›$/ }).click();
+  await expect(page.getByRole("radio", { name: "Week", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".trend-table tbody tr")).toHaveCount(7);
   await expect(page.locator(".summary")).toContainText("Stub summary.");
   await page.getByRole("link", { name: "Analyze in a chat instead" }).click();
   await expect(page.locator(".analyze")).toBeVisible();

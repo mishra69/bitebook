@@ -967,3 +967,15 @@ with ‹ › one period at a time: never past today, and back only while older m
 Burn data starts 2026-11-08, where the first Shortcut run's 30 days reached. Backfilling it
 needs no change: running the Shortcut once with "last 60 days" sends it (the server takes
 dates up to 62 days back).
+
+## D65 · 2026-12-14 · 4 weeks is four weekly bars again, bars drill in, and today leaves the lines (amends D64)
+
+The user didn't want D64's 28 daily bars. 4 weeks is back to four 7-day bars: on the
+deficit chart each one adds up its scored days (as in D57), and everywhere else it is the
+average day. Tapping a bar only reads it, so a link under the chart opens the bar: a week
+into its 7 days, a month into the 4 weeks ending on its last day. Paging now steps from
+whatever day the period ends on, so a drilled-in period pages by its own range.
+
+Today is left out of the eaten and burned lines. It's half a day of eating against a burn
+that arrives that night, so its numbers looked wrong. The nutrient charts keep today's pale
+partial bar.

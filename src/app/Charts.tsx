@@ -8,18 +8,21 @@ import {
   deficitPoints,
   deficitTotal,
   energyPoints,
+  isDay,
   md,
   nutrientAverage,
   nutrientPoints,
   periodLabel,
+  step,
   weekday,
   type Bucket,
   type NutrientKey,
   type Range,
 } from "./lib/series";
 
-// Trends → Charts (D64): deficit (with eaten and burned under it) or one nutrient, for a
-// week, 4 weeks or a year, paged back to the first meal. Replaces the separate Deficit view.
+// Trends → Charts (D64, D65): deficit (with eaten and burned under it) or one nutrient, for a
+// week, 4 weeks or a year, paged back to the first meal. A week or month bar opens into
+// days or weeks: tapping a bar reads it, so the way in is a link under the chart.
 type Metric = "deficit" | NutrientKey;
 const METRICS: { k: Metric; label: string; unit: string }[] = [
   { k: "deficit", label: "deficit", unit: "kcal" },
@@ -35,20 +38,22 @@ const RANGES: { k: Range; label: string }[] = [
 ];
 const fmt = (v: number) => Math.round(v).toLocaleString();
 const signed = (v: number) => `${v >= 0 ? "deficit" : "surplus"} ${fmt(Math.abs(v))} kcal`;
-const when = (b: Bucket) => (b.span === 1 && b.from === b.to ? `${weekday(b.from)} ${md(b.from)}` : `${b.label} ${b.from.slice(0, 4)}`);
+const when = (b: Bucket) => (isDay(b) ? `${weekday(b.from)} ${md(b.from)}` : b.label.includes("/") ? `${md(b.from)} – ${md(b.to)}` : `${b.label} ${b.from.slice(0, 4)}`);
+const per = (b: Bucket[]) => (isDay(b[0]) ? "day" : b.length === 4 ? "week" : "month");
 
 type Series = { days: DayTotals[]; first: string | null };
 
 export function ChartsView({ o }: { o: Pick<Overview, "burn_pct"> }) {
   const [metric, setMetric] = useState<Metric>("deficit");
   const [range, setRange] = useState<Range>("week");
-  const [offset, setOffset] = useState(0);
+  const today = localDate();
+  const [end, setEnd] = useState(today);
   const [focus, setFocus] = useState<number | null>(null);
   const [series, setSeries] = useState<Series | null>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => onMealsChanged(() => setVersion((v) => v + 1)), []);
 
-  const b = buckets(range, offset);
+  const b = buckets(range, end);
   const from = b[0].from;
   const to = b[b.length - 1].to;
   useEffect(() => {
@@ -60,11 +65,19 @@ export function ChartsView({ o }: { o: Pick<Overview, "burn_pct"> }) {
     return () => void (live = false);
   }, [from, to, version]);
 
-  const go = (r: Range, off: number) => {
+  const go = (r: Range, e: string) => {
     setRange(r);
-    setOffset(off);
+    setEnd(e);
     setFocus(null);
   };
+  // A week opens as its 7 days; a month, as the 4 weeks ending on its last day.
+  const fb = focus !== null ? b[focus] : null;
+  const drill =
+    fb && !isDay(fb) ? (
+      <button class="link drill" onClick={() => go(range === "year" ? "4weeks" : "week", fb.to)}>
+        {range === "year" ? `Open ${fb.label} by week ›` : `Open ${md(fb.from)} – ${md(fb.to)} by day ›`}
+      </button>
+    ) : null;
   const m = METRICS.find((x) => x.k === metric)!;
   return (
     <div class="charts-view">
@@ -77,38 +90,38 @@ export function ChartsView({ o }: { o: Pick<Overview, "burn_pct"> }) {
       </div>
       <div class="chips" role="radiogroup" aria-label="Range">
         {RANGES.map((r) => (
-          <button key={r.k} role="radio" aria-checked={range === r.k} class={"chip small" + (range === r.k ? " on" : "")} onClick={() => go(r.k, 0)}>
+          <button key={r.k} role="radio" aria-checked={range === r.k} class={"chip small" + (range === r.k ? " on" : "")} onClick={() => go(r.k, today)}>
             {r.label}
           </button>
         ))}
       </div>
       <div class="pager">
-        <button class="chip small" aria-label="Earlier" disabled={!series || !canGoBack(b, series.first)} onClick={() => go(range, offset + 1)}>
+        <button class="chip small" aria-label="Earlier" disabled={!series || !canGoBack(b, series.first)} onClick={() => go(range, step(range, end, -1, today))}>
           ‹
         </button>
         <strong class="period" aria-live="polite">
           {periodLabel(range, b)}
         </strong>
-        <button class="chip small" aria-label="Later" disabled={offset === 0} onClick={() => go(range, offset - 1)}>
+        <button class="chip small" aria-label="Later" disabled={end >= today} onClick={() => go(range, step(range, end, 1, today))}>
           ›
         </button>
       </div>
       {!series ? (
         <p class="muted">Loading…</p>
       ) : metric === "deficit" ? (
-        <DeficitPage days={series.days} b={b} focus={focus} onFocus={setFocus} pct={pctNote(o.burn_pct)} />
+        <DeficitPage days={series.days} b={b} focus={focus} onFocus={setFocus} pct={pctNote(o.burn_pct)} drill={drill} />
       ) : (
-        <NutrientPage days={series.days} b={b} k={metric} label={m.label} unit={m.unit} focus={focus} onFocus={setFocus} />
+        <NutrientPage days={series.days} b={b} k={metric} label={m.label} unit={m.unit} focus={focus} onFocus={setFocus} drill={drill} />
       )}
     </div>
   );
 }
 
-function DeficitPage({ days, b, focus, onFocus, pct }: { days: DayTotals[]; b: Bucket[]; focus: number | null; onFocus: (i: number | null) => void; pct: string | null }) {
+function DeficitPage({ days, b, focus, onFocus, pct, drill }: { days: DayTotals[]; b: Bucket[]; focus: number | null; onFocus: (i: number | null) => void; pct: string | null; drill: ComponentChildren }) {
   const today = localDate();
   const def = deficitPoints(days, b, today);
   const total = deficitTotal(def);
-  const energy = energyPoints(days, b);
+  const energy = energyPoints(days, b, today);
   const avg = (k: "ate" | "burned") => {
     const xs = energy.map((e) => e[k]).filter((v): v is number => v !== null);
     return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : null;
@@ -151,8 +164,9 @@ function DeficitPage({ days, b, focus, onFocus, pct }: { days: DayTotals[]; b: B
         >
           <DeficitBars b={b} values={def.map((p) => p.value)} focus={f} />
         </Plot>
+        {drill}
         <p class="muted small">
-          Up: deficit (burned more than you ate). Down: surplus. {b[0].span === 1 ? "Each bar is a day" : "Each bar adds up a month"}'s scored days:
+          Up: deficit (burned more than you ate). Down: surplus. Each bar adds up its {per(b)}'s scored days:
           finished, every meal analyzed, burn in from Apple Health{pct ? `, ${pct}` : ""}. Today counts from tomorrow.
         </p>
       </div>
@@ -192,18 +206,18 @@ function DeficitPage({ days, b, focus, onFocus, pct }: { days: DayTotals[]; b: B
           <EnergyLines b={b} points={energy} focus={f} />
         </Plot>
         <p class="muted small">
-          Eaten counts days with every meal analyzed; burned is from Apple Health{pct ? `, ${pct}` : ""}. {b[0].span === 1 ? "" : "Each point is the month's average day."}
+          Eaten counts days with every meal analyzed; burned is from Apple Health{pct ? `, ${pct}` : ""}. Today is left out until it's over.{isDay(b[0]) ? "" : ` Each point is the ${per(b)}'s average day.`}
         </p>
       </div>
     </>
   );
 }
 
-function NutrientPage(props: { days: DayTotals[]; b: Bucket[]; k: NutrientKey; label: string; unit: string; focus: number | null; onFocus: (i: number | null) => void }) {
-  const { days, b, k, label, unit, focus, onFocus } = props;
+function NutrientPage(props: { days: DayTotals[]; b: Bucket[]; k: NutrientKey; label: string; unit: string; focus: number | null; onFocus: (i: number | null) => void; drill: ComponentChildren }) {
+  const { days, b, k, label, unit, focus, onFocus, drill } = props;
   const pts = nutrientPoints(days, b, k);
   const avg = nutrientAverage(days, b, k);
-  const daily = b[0].span === 1 && b[0].from === b[0].to;
+  const daily = isDay(b[0]);
   return (
     <div class="card">
       <p class="readout">
@@ -241,15 +255,16 @@ function NutrientPage(props: { days: DayTotals[]; b: Bucket[]; k: NutrientKey; l
       >
         <Bars b={b} points={pts} avg={avg.value} focus={focus} />
       </Plot>
+      {drill}
       <p class="muted small">
-        {daily ? "Paler bars: not every meal that day is analyzed yet, so the total is low." : "Each bar is the month's average over its fully analyzed days."}
+        {daily ? "Paler bars: not every meal that day is analyzed yet, so the total is low." : `Each bar is the ${per(b)}'s average over its fully analyzed days.`}
       </p>
       <details>
         <summary class="small">Show as a table</summary>
         <table class="trend-table">
           <thead>
             <tr>
-              <th>{daily ? "Day" : "Month"}</th>
+              <th>{daily ? "Day" : per(b) === "week" ? "Week" : "Month"}</th>
               <th>{label}</th>
             </tr>
           </thead>

@@ -393,3 +393,4 @@ code, .mono { overflow-wrap: anywhere; }
 .chart .dot.ate { fill: var(--fg); }
 .chart .dot.burned { fill: var(--muted); }
 .chart text.end.ate { fill: var(--fg); }
+.charts-view .drill { display: block; margin: 0.3rem 0 0; font-size: 0.9rem; }

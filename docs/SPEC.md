@@ -407,7 +407,7 @@ running total, chat-waiting card, the last 7 days and today in rings (D56), toda
 then earlier days (each with its burn and deficit once Health has sent it) as one row per day with
 its totals, opening to its meals and loading older days on scroll; Say it and Snap it in
 the bottom bar). The avatar in the header (the Google profile photo, else the email's
-initial) opens Trends (Rings: a month of rings, tap a day; Charts: deficit with eaten and burned under it, or one nutrient, by week, 4 weeks or year, paged back, D64; latest comment), Coach
+initial) opens Trends (Rings: a month of rings, tap a day; Charts: deficit with eaten and burned under it, or one nutrient, by week, 4 weeks (weekly bars) or year, paged back, a bar opening into its days or weeks, D64, D65; latest comment), Coach
 (every habit tip, newest first, the kept ones pinned on top with how often a meal followed
 them, D62, D63), Memory (suggested notes
 first, then notes, foods, spellings, questions) and Settings (goals among them), each with

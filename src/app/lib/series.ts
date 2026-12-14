@@ -1,39 +1,55 @@
 import { burned, localDate, type DayTotals } from "./overview";
 
-// Trends → Charts (D64): one period at a time (a week, 4 weeks or a year), paged back with
-// an offset. Weeks and 4 weeks are daily bars; a year is 12 months.
+// Trends → Charts (D64, D65): one period at a time, ending on a given day (today at first),
+// paged back and forward. A week is 7 daily bars; 4 weeks, four 7-day bars; a year, 12 months.
 export type Range = "week" | "4weeks" | "year";
 export type Bucket = { from: string; to: string; label: string; span: number };
 export type NutrientKey = "protein_g" | "carbs_g" | "fat_g" | "fiber_g";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const shift = (d: Date, days: number) => {
-  const x = new Date(d);
+const at = (date: string) => new Date(date + "T12:00:00");
+const plus = (date: string, days: number) => {
+  const x = at(date);
   x.setDate(x.getDate() + days);
-  return x;
+  return localDate(x);
 };
 export const md = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
-export const weekday = (date: string) => WEEKDAYS[new Date(date + "T12:00:00").getDay()];
+export const weekday = (date: string) => WEEKDAYS[at(date).getDay()];
+export const isDay = (b: Bucket) => b.from === b.to;
 
-// The period `offset` steps back from the one ending today (offset 0).
-export function buckets(range: Range, offset: number, today = new Date()): Bucket[] {
-  if (range !== "year") {
-    const n = range === "week" ? 7 : 28;
-    const end = shift(today, -offset * n);
-    return Array.from({ length: n }, (_, i) => {
-      const d = shift(end, i - (n - 1));
-      const date = localDate(d);
-      return { from: date, to: date, label: range === "week" ? WEEKDAYS[d.getDay()] : md(date), span: 1 };
+// The period that ends on `end` (a YYYY-MM-DD; for a year, the 12 months through its month).
+export function buckets(range: Range, end: string): Bucket[] {
+  if (range === "week") {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = plus(end, i - 6);
+      return { from: d, to: d, label: weekday(d), span: 1 };
     });
   }
-  const todayStr = localDate(today);
+  if (range === "4weeks") {
+    return Array.from({ length: 4 }, (_, i) => {
+      const to = plus(end, (i - 3) * 7);
+      const from = plus(to, -6);
+      return { from, to, label: md(from), span: 7 };
+    });
+  }
+  const e = at(end);
   return Array.from({ length: 12 }, (_, i) => {
-    const first = new Date(today.getFullYear(), today.getMonth() - 12 * offset - 11 + i, 1);
+    const first = new Date(e.getFullYear(), e.getMonth() - 11 + i, 1);
     const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
-    const to = localDate(last) > todayStr ? todayStr : localDate(last);
+    const to = localDate(last) > end ? end : localDate(last);
     return { from: localDate(first), to, label: MONTHS[first.getMonth()], span: Number(to.slice(8)) };
   });
+}
+
+// The end of the period before (dir −1) or after (+1) the one ending on `end`, never past today.
+export function step(range: Range, end: string, dir: -1 | 1, today = localDate()): string {
+  let next: string;
+  if (range === "year") {
+    const e = at(end);
+    next = localDate(new Date(e.getFullYear(), e.getMonth() + 12 * dir + 1, 0)); // that month's last day
+  } else next = plus(end, dir * (range === "week" ? 7 : 28));
+  return next > today ? today : next;
 }
 
 // "Dec 8 – 14", "Nov 17 – Dec 14", "Jan – Dec 2026", "Jan 2026 – Dec 2026"… for the pager.
@@ -55,12 +71,12 @@ const inBucket = (days: DayTotals[], b: Bucket) => days.filter((d) => d.date >= 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 // A nutrient per bar: a day's total (pale while some of its meals aren't analyzed), or a
-// month's average over its counted days.
+// week's or month's average over its counted days.
 export type NutrientPoint = { value: number | null; partial: boolean; days: number };
 export function nutrientPoints(days: DayTotals[], b: Bucket[], k: NutrientKey): NutrientPoint[] {
   return b.map((bk) => {
     const inside = inBucket(days, bk);
-    if (bk.span === 1 && bk.from === bk.to) {
+    if (isDay(bk)) {
       const d = inside[0];
       return d && d.meals > 0 ? { value: d[k], partial: !counts(d, k), days: counts(d, k) ? 1 : 0 } : { value: null, partial: false, days: 0 };
     }
@@ -91,12 +107,13 @@ export function deficitTotal(points: DeficitPoint[]) {
   return { days, net, perDay: days ? net / days : null };
 }
 
-// Eaten and burned per bar: a day's numbers, or a month's daily averages. Eaten counts only
+// Eaten and burned per bar: a day's numbers, or a week's or month's daily averages. Eaten counts only
 // fully analyzed days; burned, any day Health sent (today's arrives tonight).
 export type EnergyPoint = { ate: number | null; burned: number | null };
-export function energyPoints(days: DayTotals[], b: Bucket[]): EnergyPoint[] {
+// Today is left out: it's half a day of eating against a burn that arrives tonight.
+export function energyPoints(days: DayTotals[], b: Bucket[], today = localDate()): EnergyPoint[] {
   return b.map((bk) => {
-    const inside = inBucket(days, bk);
+    const inside = inBucket(days, bk).filter((d) => d.date < today);
     return {
       ate: mean(inside.filter(complete).map((d) => d.kcal)),
       burned: mean(inside.map(burned).filter((v): v is number => v !== null)),
